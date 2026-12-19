@@ -107,6 +107,13 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       );
       labelBox = gane ? { left: 0, top: 0, right: 5, bottom: 5 } : { inset: 0 };
       labelStyle = { fontWeight: 600 };
+      // Identificador de la entidad (a, b, c…) en la esquina inferior izquierda
+      if (data.number)
+        extra = (
+          <div className="entity-id" style={{ left: 6, bottom: gane ? 9 : 4 }}>
+            <EditableText nodeId={id} field="number" value={data.number} multiline={false} />
+          </div>
+        );
       break;
     }
     case 'store': {

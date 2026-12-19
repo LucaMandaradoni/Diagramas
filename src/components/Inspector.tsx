@@ -148,8 +148,8 @@ export default function Inspector(p: Props) {
             <textarea className="mono" rows={8} value={d.attributes ?? ''} onChange={(e) => set({ attributes: e.target.value })} />
           </Field>
         )}
-        {(d.kind === 'process' || d.kind === 'store') && (
-          <Field label={d.kind === 'process' ? 'Número de proceso' : 'Identificador (D1, D2…)'}>
+        {(d.kind === 'process' || d.kind === 'store' || (d.kind === 'external' && (diagram.type === 'dfd' || diagram.type === 'context'))) && (
+          <Field label={d.kind === 'process' ? 'Número de proceso' : d.kind === 'store' ? 'Identificador (D1, D2…)' : 'Identificador (a, b, c…)'}>
             <input value={d.number ?? ''} onChange={(e) => set({ number: e.target.value })} />
           </Field>
         )}

@@ -63,7 +63,20 @@ function snapshot(nodes: DNode[], edges: DEdge[]): Snap {
 }
 
 /** Próximo número libre: D1, D2… para almacenes y 1, 2… para procesos de un DFD. */
+/** a, b, …, z, aa, ab, … */
+const toLetters = (n: number): string => (n < 26 ? String.fromCharCode(97 + n) : toLetters(Math.floor(n / 26) - 1) + String.fromCharCode(97 + (n % 26)));
+const fromLetters = (s: string): number => {
+  if (!/^[a-z]+$/i.test(s)) return -1;
+  let n = 0;
+  for (const c of s.toLowerCase()) n = n * 26 + (c.charCodeAt(0) - 96);
+  return n - 1;
+};
+
 function nextNumber(nodes: DNode[], kind: NodeKind): string | null {
+  if (kind === 'external') {
+    const max = Math.max(-1, ...nodes.filter((n) => n.data.kind === 'external').map((n) => fromLetters((n.data.number ?? '').trim())));
+    return toLetters(max + 1);
+  }
   if (kind === 'store') {
     const used = nodes.filter((n) => n.data.kind === 'store').map((n) => /^\s*D\s*(\d+)/i.exec(n.data.number ?? '')?.[1]);
     const max = Math.max(0, ...used.map((u) => (u ? parseInt(u, 10) : 0)));
@@ -258,7 +271,8 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
         }
       }
       const extra: Partial<NodeData> = { ...defaults };
-      if (type === 'dfd' && (kind === 'store' || kind === 'process')) extra.number = nextNumber(rf.getNodes(), kind)!;
+      if ((type === 'dfd' && (kind === 'store' || kind === 'process')) || ((type === 'dfd' || type === 'context') && kind === 'external'))
+        extra.number = nextNumber(rf.getNodes(), kind)!;
       const n = makeNode(kind, { x: Math.round(pos.x - size.width / 2), y: Math.round(pos.y - size.height / 2) }, extra);
       n.selected = true;
       setNodes((ns) => [...ns.map((x) => ({ ...x, selected: false })), n]);
@@ -385,7 +399,8 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
       const id = uid('n');
       map.set(n.id, id);
       const data = { ...n.data };
-      if (type === 'dfd' && (data.kind === 'store' || data.kind === 'process')) data.number = nextNumber(all, data.kind)!;
+      if ((type === 'dfd' && (data.kind === 'store' || data.kind === 'process')) || ((type === 'dfd' || type === 'context') && data.kind === 'external'))
+        data.number = nextNumber(all, data.kind)!;
       const copy = { ...n, id, selected: true, position: { x: n.position.x + 30, y: n.position.y + 30 }, data };
       all.push(copy);
       return copy;

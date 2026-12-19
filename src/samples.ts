@@ -72,9 +72,9 @@ export function sampleDiagrams(): Diagram[] {
       'yourdon',
       [
         ['sis', 'process', 300, 160, { label: 'Sistema de ventas', number: '0' }, [170, 170]],
-        ['cli', 'external', 0, 40, { label: 'Cliente' }],
-        ['prov', 'external', 640, 40, { label: 'Proveedor' }],
-        ['ger', 'external', 320, 440, { label: 'Gerencia' }],
+        ['cli', 'external', 0, 40, { label: 'Cliente', number: 'a' }],
+        ['prov', 'external', 640, 40, { label: 'Proveedor', number: 'b' }],
+        ['ger', 'external', 320, 440, { label: 'Gerencia', number: 'c' }],
       ],
       [
         ['cli', 'sis', 'dataFlow', { label: 'pedido' }],
@@ -89,7 +89,7 @@ export function sampleDiagrams(): Diagram[] {
       'dfd',
       'yourdon',
       [
-        ['cli', 'external', 0, 160, { label: 'Cliente' }],
+        ['cli', 'external', 0, 160, { label: 'Cliente', number: 'a' }],
         ['p1', 'process', 260, 20, { label: 'Registrar pedido', number: '1.0' }],
         ['p2', 'process', 520, 220, { label: 'Facturar', number: '2.0' }],
         ['d1', 'store', 240, 300, { label: 'Pedidos', number: 'D1' }],
