@@ -9,7 +9,7 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 | Clases | UML 2.5 | clase, clase abstracta, interfaz, enumeración, nota | asociación, asociación dirigida, agregación, composición, herencia, realización, dependencia, anclaje de nota |
 | Casos de uso | UML 2.5 | actor, caso de uso, límite del sistema, nota | asociación, «include», «extend», generalización |
 | Contexto | Yourdon/DeMarco o Gane & Sarson | sistema (proceso 0), entidad externa | flujo de datos, flujo estímulo (línea doble) |
-| DFD | Yourdon/DeMarco o Gane & Sarson | proceso, entidad externa, almacén de datos (numeración automática D1, D2…) | flujo de datos, flujo estímulo (línea doble) |
+| DFD | Yourdon/DeMarco o Gane & Sarson | proceso (P1, P2…), entidad externa (a, b, c…), almacén de datos (D1, D2…), todos con numeración automática | flujo de datos, flujo estímulo (línea doble) |
 | DER | Chen | entidad, entidad débil, relación, relación identificadora, atributo (simple, clave, clave parcial, multivaluado, derivado) | conexión con cardinalidad y participación total (línea doble) |
 | DER | Pata de gallo (Martin / IE) | entidad con columnas PK / FK | relación con cardinalidad en cada extremo, identificadora o no |
 
@@ -18,7 +18,7 @@ La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD n
 ## Carpetas y diccionario de datos
 
 - Las **carpetas de proyecto** agrupan los diagramas de un mismo sistema. Se crean con *Nuevo → Carpeta de proyecto*, se renombran con doble clic y los diagramas se mueven arrastrándolos a la carpeta.
-- El **diccionario de datos** (*Nuevo → Diccionario de datos*) se arma solo con los flujos de datos con nombre y los almacenes (demoras) de los DFD y diagramas de contexto de su carpeta. Cada entrada tiene tipo, composición (`= a + b + {c} + (d) + [e | f]`, `@` clave, `* comentario *`), descripción y dónde aparece. «Actualizar desde los DFD» agrega lo nuevo sin borrar lo ya escrito, y se puede exportar a CSV.
+- El **diccionario de datos** (*Nuevo → Diccionario de datos*) sigue el formato de la cátedra de Análisis de Sistemas: flujos de datos (FD) con su origen - destino (`P1 - a`, `D1 - P2`), demoras (DEM) con su código (`D1`), estructuras de datos (ED) y atributos o datos elementales (DE). Los FD y las DEM salen solos de los DFD y diagramas de contexto de la carpeta. En el contenido va un componente por renglón, con sus modalidades: `(Opcional)`, `Repetitivo *(1,n)`, `[ Excluyente_A / Excluyente_B ]`. Cada estructura o atributo que se nombra se agrega solo al diccionario para definirlo; a los atributos se les indica tipo y valores (`carácter 1 (A/B/C)`). Al renombrar una ED o un DE se actualiza donde se lo nombra. «Actualizar desde los DFD» agrega lo nuevo sin borrar lo escrito, y se exporta a TXT (formato cátedra) o CSV.
 - En un DFD, los flujos que salen de un almacén toman el nombre del flujo que entra. Si les escribís otro nombre, conservan el tuyo.
 
 ## Funciones

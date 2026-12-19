@@ -84,10 +84,9 @@ function nextNumber(nodes: DNode[], kind: NodeKind): string | null {
     return `D${max + 1}`;
   }
   if (kind === 'process') {
-    const nums = nodes.filter((n) => n.data.kind === 'process').map((n) => n.data.number ?? '');
-    const max = Math.max(0, ...nums.map((u) => parseInt(u, 10) || 0));
-    const decimal = nums.some((u) => /^\d+\.0$/.test(u.trim()));
-    return decimal ? `${max + 1}.0` : `${max + 1}`;
+    const used = nodes.filter((n) => n.data.kind === 'process').map((n) => /^\s*P?\s*(\d+)/i.exec(n.data.number ?? '')?.[1]);
+    const max = Math.max(0, ...used.map((u) => (u ? parseInt(u, 10) : 0)));
+    return `P${max + 1}`;
   }
   return null;
 }

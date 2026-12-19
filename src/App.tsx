@@ -9,6 +9,8 @@ import {
   diagramTypeLabel,
   isDictionary,
   mergeDictionary,
+  addReferencedEntries,
+  upgradeDictionary,
   uid,
   type Diagram,
   type DiagramType,
@@ -51,14 +53,37 @@ function makeDictionary(name: string, folderId: string | null, docs: Doc[]): Dic
 function initialState(): { docs: Doc[]; folders: Folder[] } {
   const docs = read<Doc[]>(STORAGE_KEY);
   const folders = read<Folder[]>(FOLDERS_KEY);
-  if (Array.isArray(docs)) return { docs, folders: Array.isArray(folders) ? folders : [] };
+  if (Array.isArray(docs)) return { docs: docs.map((d) => (isDictionary(d) ? upgradeDictionary(d) : d)), folders: Array.isArray(folders) ? folders : [] };
   const f: Folder = { id: uid('f'), name: 'Ejemplos' };
   const samples: Doc[] = sampleDiagrams().map((d) => ({ ...d, folderId: f.id }));
   const dict = makeDictionary('Ejemplo: diccionario de datos', f.id, samples);
-  for (const e of dict.entries) {
-    if (e.name === 'pedido') e.composition = '= @nro_pedido + fecha + cliente + { línea_pedido } + ( observaciones )';
-    if (e.name === 'Pedidos') e.composition = '= { pedido }';
-  }
+  const content: Record<string, string> = {
+    pedido: 'Datos_Pedido',
+    'pedido válido': 'Datos_Pedido',
+    Pedidos: 'Datos_Pedido',
+    precio: 'Precio_Unitario',
+    Productos: 'Producto',
+    factura: 'Comprobante',
+  };
+  for (const e of dict.entries) e.composition = content[e.name] ?? '';
+  dict.entries.push(
+    ...([
+      ['Datos_Pedido', 'estructura', 'Número_Pedido\nFecha_Pedido\nCódigo_Cliente\nArtículo_Pedido *(1,n)\n(Observaciones)', 'Lo que el cliente encarga en cada compra.'],
+      ['Artículo_Pedido', 'estructura', 'Código_Artículo\nCantidad', ''],
+      ['Producto', 'estructura', 'Código_Artículo\nDescripción_Artículo\nPrecio_Unitario', ''],
+      ['Comprobante', 'estructura', 'Tipo_Factura\nNúmero_Factura\nFecha_Factura\nArtículo_Pedido *(1,n)\n[ CUIT_Cliente / DNI_Cliente ]\nImporte_Total', ''],
+      ['Número_Pedido', 'elemento', 'numérico 8', ''],
+      ['Fecha_Pedido', 'elemento', 'fecha (dd/mm/aaaa)', ''],
+      ['Código_Cliente', 'elemento', 'numérico 6', ''],
+      ['Observaciones', 'elemento', 'carácter 200', ''],
+      ['Código_Artículo', 'elemento', 'alfanumérico 10', ''],
+      ['Cantidad', 'elemento', 'numérico 4 (mayor a 0)', ''],
+      ['Descripción_Artículo', 'elemento', 'carácter 60', ''],
+      ['Precio_Unitario', 'elemento', 'numérico 10,2', ''],
+      ['Tipo_Factura', 'elemento', 'carácter 1 (A/B/C)', ''],
+    ] as const).map(([name, type, composition, description]) => ({ id: uid('dd'), name, type, composition, description, where: [], fromDiagrams: false })),
+  );
+  dict.entries = addReferencedEntries(dict.entries).entries;
   return { docs: [...samples, dict], folders: [f] };
 }
 
@@ -171,7 +196,7 @@ export default function App() {
       if (doc.format !== FILE_FORMAT) throw new Error('formato');
       let d: Doc;
       if (doc.kind === 'dictionary' && Array.isArray(doc.entries)) {
-        d = { kind: 'dictionary', id: newId(), name: doc.name ?? file.name, entries: doc.entries, folderId: currentFolder, updatedAt: Date.now() };
+        d = upgradeDictionary({ kind: 'dictionary', id: newId(), name: doc.name ?? file.name, entries: doc.entries, folderId: currentFolder, updatedAt: Date.now() });
       } else {
         if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !DIAGRAM_TYPES.some((t) => t.id === doc.type)) throw new Error('formato');
         d = {
@@ -478,8 +503,8 @@ function NewDictionaryDialog({
       </label>
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
       <p className="muted small">
-        Se va a crear con {found.filter((f) => f.type === 'flujo').length} flujo(s) de datos y {found.filter((f) => f.type === 'almacen').length} almacén(es) encontrados en
-        los DFD y diagramas de contexto de esta carpeta. Después completás su composición.
+        Se va a crear con {found.filter((f) => f.type === 'flujo').length} flujo(s) de datos y {found.filter((f) => f.type === 'almacen').length} demora(s) encontrados en
+        los DFD y diagramas de contexto de esta carpeta. Después les ponés sus estructuras de datos y atributos.
       </p>
     </Modal>
   );

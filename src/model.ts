@@ -164,7 +164,7 @@ export const NODE_KINDS: Record<NodeKind, NodeKindDef> = {
     size: { width: 130, height: 130 },
     geom: (n) => (n === 'gane' ? 'rect' : 'ellipse'),
     resizable: true,
-    defaults: { label: 'Proceso', number: '1' },
+    defaults: { label: 'Proceso', number: 'P1' },
     help: 'Transforma flujos de entrada en flujos de salida.',
   },
   external: {
@@ -662,23 +662,31 @@ export type Folder = { id: string; name: string; collapsed?: boolean };
 
 export type DictEntryType = 'flujo' | 'almacen' | 'estructura' | 'elemento';
 
-export const DICT_TYPES: { id: DictEntryType; label: string }[] = [
-  { id: 'flujo', label: 'Flujo de datos' },
-  { id: 'almacen', label: 'Almacén (demora)' },
-  { id: 'estructura', label: 'Estructura de datos' },
-  { id: 'elemento', label: 'Elemento de datos' },
+/** Componentes del diccionario según la cátedra: FD, DEM, ED y DE. */
+export const DICT_TYPES: { id: DictEntryType; label: string; short: string; plural: string }[] = [
+  { id: 'flujo', label: 'Flujo de datos', short: 'FD', plural: 'Flujos de datos' },
+  { id: 'almacen', label: 'Demora', short: 'DEM', plural: 'Demoras' },
+  { id: 'estructura', label: 'Estructura de datos', short: 'ED', plural: 'Estructuras de datos' },
+  { id: 'elemento', label: 'Atributo (dato elemental)', short: 'DE', plural: 'Atributos (datos elementales)' },
 ];
+export const dictType = (t: DictEntryType) => DICT_TYPES.find((x) => x.id === t)!;
 
 export type DictEntry = {
   id: string;
   name: string;
   type: DictEntryType;
-  /** Composición en notación de diccionario: = a + b + {c} + (d) + [e | f]. */
+  /**
+   * FD, DEM y ED: contenido, un componente por renglón con la notación de la cátedra:
+   *   Nombre · (Opcional) · Repetitivo *(1,n) · [ Excluyente_A / Excluyente_B ]
+   * DE: tipo de dato y valores posibles, p. ej. «carácter 1 (A/B/C)».
+   */
   composition: string;
   description: string;
-  /** Dónde aparece en los diagramas de la carpeta (se recalcula al actualizar). */
+  /** FD: pares origen - destino (p. ej. «P1 - a», «D1 - P3»). Se recalcula al actualizar. */
   where: string[];
-  /** true si salió de un diagrama; false si el usuario la agregó a mano. */
+  /** DEM: código del almacén (Dxx). */
+  code?: string;
+  /** true si salió de un diagrama; false si el usuario la agregó (o se creó al nombrarla en otra entrada). */
   fromDiagrams: boolean;
 };
 
@@ -694,39 +702,157 @@ export type Dictionary = {
 export type Doc = Diagram | Dictionary;
 export const isDictionary = (d: Doc): d is Dictionary => d.kind === 'dictionary';
 
-const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+/** Compara nombres sin importar mayúsculas, espacios ni guiones bajos. */
+export const normName = (s: string) => s.trim().replace(/[\s_]+/g, ' ').toLowerCase();
 
-/** Recorre los DFD y diagramas de contexto y junta los flujos con nombre y los almacenes. */
-export function collectDictionary(diagrams: Diagram[]): Omit<DictEntry, 'id' | 'composition' | 'description'>[] {
-  const map = new Map<string, Omit<DictEntry, 'id' | 'composition' | 'description'>>();
-  const add = (name: string, type: DictEntryType, where: string) => {
+export type DictComponent = { names: string[]; optional: boolean; repeat: string | null; raw: string };
+
+/** Lee un renglón del contenido: «(X)», «X *(1,n)», «[ A / B ]» o combinaciones. */
+export function parseComponentLine(line: string): DictComponent | null {
+  let t = line.trim().replace(/^[=+]\s*/, '').trim();
+  if (!t) return null;
+  let repeat: string | null = null;
+  let optional = false;
+  const rep = /\*\s*\(\s*([^,()]*?)\s*,\s*([^,()]*?)\s*\)\s*$/.exec(t);
+  if (rep) {
+    repeat = `${rep[1] || '0'},${rep[2] || 'n'}`;
+    t = t.slice(0, rep.index).trim();
+  }
+  if (/^\(.*\)$/.test(t)) {
+    optional = true;
+    t = t.slice(1, -1).trim();
+  }
+  let names: string[];
+  if (/^\[.*\]$/.test(t)) {
+    names = t
+      .slice(1, -1)
+      .split(/[/|]/)
+      .map((x) => parseComponentLine(x)?.names[0] ?? '')
+      .filter(Boolean);
+  } else {
+    // Iteración en notación clásica { X } → repetitivo
+    if (/^\{.*\}$/.test(t)) {
+      t = t.slice(1, -1).trim();
+      repeat ??= '1,n';
+    }
+    if (/^\(.*\)$/.test(t)) {
+      optional = true;
+      t = t.slice(1, -1).trim();
+    }
+    names = t ? [t.replace(/^@\s*/, '')] : [];
+  }
+  if (!names.length) return null;
+  if (repeat?.startsWith('0')) optional = true;
+  return { names, optional, repeat, raw: line.trim() };
+}
+
+export const parseComposition = (text: string): DictComponent[] =>
+  text
+    .split('\n')
+    .map(parseComponentLine)
+    .filter((c): c is DictComponent => !!c);
+
+/** Pasa una composición vieja «= a + {b} + (c) + [d|e]» a un componente por renglón. */
+export function migrateComposition(text: string): string {
+  const t = text.trim();
+  if (!t.startsWith('=') && !/\s\+\s/.test(t)) return text;
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of t.replace(/^=\s*/, '')) {
+    if ('([{'.includes(ch)) depth++;
+    if (')]}'.includes(ch)) depth--;
+    if (ch === '+' && depth === 0) {
+      parts.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  parts.push(cur);
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      if (/^\{.*\}$/.test(p)) return `${p.slice(1, -1).trim()} *(1,n)`;
+      if (/^\[.*\]$/.test(p)) return `[ ${p.slice(1, -1).split('|').map((x) => x.trim()).join(' / ')} ]`;
+      return p.replace(/^@\s*/, '');
+    })
+    .join('\n');
+}
+
+/** Normaliza un diccionario guardado con el formato anterior. */
+export function upgradeDictionary(d: Dictionary): Dictionary {
+  let changed = false;
+  const entries = d.entries.map((e) => {
+    if (e.type === 'elemento' || !e.composition) return e;
+    const c = migrateComposition(e.composition);
+    if (c === e.composition) return e;
+    changed = true;
+    return { ...e, composition: c };
+  });
+  return changed ? { ...d, entries } : d;
+}
+
+/**
+ * Crea las estructuras y atributos que se nombran en el contenido de las entradas y todavía no existen.
+ * Lo que se nombra en un FD o una demora nace como ED; lo que se nombra en una ED nace como atributo (DE).
+ */
+export function addReferencedEntries(entries: DictEntry[]): { entries: DictEntry[]; added: DictEntry[] } {
+  const known = new Set(entries.filter((e) => e.type === 'estructura' || e.type === 'elemento').map((e) => normName(e.name)));
+  const added: DictEntry[] = [];
+  for (const e of entries) {
+    if (e.type === 'elemento') continue;
+    for (const c of parseComposition(e.composition)) {
+      for (const n of c.names) {
+        const k = normName(n);
+        if (!k || known.has(k)) continue;
+        known.add(k);
+        added.push({
+          id: uid('dd'),
+          name: n.trim(),
+          type: e.type === 'estructura' ? 'elemento' : 'estructura',
+          composition: '',
+          description: '',
+          where: [],
+          fromDiagrams: false,
+        });
+      }
+    }
+  }
+  return { entries: added.length ? [...entries, ...added] : entries, added };
+}
+
+type Found = Omit<DictEntry, 'id' | 'composition' | 'description'>;
+
+/** Recorre los DFD y diagramas de contexto y junta los flujos con nombre (con origen - destino) y las demoras (con su código). */
+export function collectDictionary(diagrams: Diagram[]): Found[] {
+  const map = new Map<string, Found>();
+  const add = (name: string, type: DictEntryType, where: string | null, code?: string) => {
     const key = `${type}:${normName(name)}`;
     if (!name.trim()) return;
     const e = map.get(key) ?? { name: name.trim().replace(/\s+/g, ' '), type, where: [], fromDiagrams: true };
-    if (!e.where.includes(where)) e.where.push(where);
+    if (where && !e.where.includes(where)) e.where.push(where);
+    if (code && !e.code) e.code = code;
     map.set(key, e);
   };
   for (const d of diagrams) {
     if (d.type !== 'dfd' && d.type !== 'context') continue;
     const byId = new Map(d.nodes.map((n) => [n.id, n]));
-    const nodeName = (id: string) => {
-      const n = byId.get(id);
-      if (!n) return '?';
-      return n.data.number ? `${n.data.number} ${n.data.label}` : n.data.label;
-    };
+    const code = (id: string) => byId.get(id)?.data.number?.trim() || '?';
     for (const n of d.nodes) {
-      if (n.data.kind === 'store') add(n.data.label, 'almacen', `${d.name}: ${n.data.number ? n.data.number + ' ' : ''}${n.data.label}`);
+      if (n.data.kind === 'store') add(n.data.label, 'almacen', d.name, n.data.number?.trim());
     }
     for (const e of d.edges) {
       if (!e.data || !['dataFlow', 'stimulusFlow', 'biFlow'].includes(e.data.kind)) continue;
-      add(e.data.label ?? '', 'flujo', `${d.name}: ${nodeName(e.source)} → ${nodeName(e.target)}`);
+      const label = e.data.label ?? '';
+      add(label, 'flujo', `${code(e.source)} - ${code(e.target)}`);
+      if (e.data.kind === 'biFlow') add(label, 'flujo', `${code(e.target)} - ${code(e.source)}`);
     }
   }
   return [...map.values()];
 }
 
 /** Agrega al diccionario lo nuevo de los diagramas sin pisar lo que el usuario ya escribió. */
-export function mergeDictionary(entries: DictEntry[], found: ReturnType<typeof collectDictionary>): { entries: DictEntry[]; added: number } {
+export function mergeDictionary(entries: DictEntry[], found: Found[]): { entries: DictEntry[]; added: number } {
   const key = (t: DictEntryType, n: string) => `${t}:${normName(n)}`;
   const foundMap = new Map(found.map((f) => [key(f.type, f.name), f]));
   const seen = new Set<string>();
@@ -734,7 +860,8 @@ export function mergeDictionary(entries: DictEntry[], found: ReturnType<typeof c
     const k = key(e.type, e.name);
     seen.add(k);
     const f = foundMap.get(k);
-    return e.fromDiagrams || f ? { ...e, where: f ? f.where : [] } : e;
+    if (!f) return e.fromDiagrams ? { ...e, where: [] } : e;
+    return { ...e, fromDiagrams: true, where: f.where, code: f.code ?? e.code };
   });
   let added = 0;
   for (const f of found) {

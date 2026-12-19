@@ -56,7 +56,7 @@ const RULES: Record<Diagram['type'], string[]> = {
     'No se permiten flujos almacén → almacén ni entidad externa → entidad externa.',
     'Lo que sale de un almacén se llama igual que lo que entra: los flujos de salida toman ese nombre solos (se puede cambiar).',
     'Flujo estímulo (línea doble): dispara la ejecución de un proceso.',
-    'Los procesos se numeran (1.0, 2.0… o 1.1, 1.2… al descomponer) y se nombran con verbo + objeto.',
+    'Los procesos se identifican P1, P2, P3… (P1.1, P1.2… al descomponer) y se nombran con verbo + objeto.',
     'Cada flujo lleva un nombre (sustantivo) que describe los datos que transporta.',
     'Mantené el balanceo: los flujos de entrada/salida deben coincidir con el nivel superior.',
   ],
@@ -149,7 +149,7 @@ export default function Inspector(p: Props) {
           </Field>
         )}
         {(d.kind === 'process' || d.kind === 'store' || (d.kind === 'external' && (diagram.type === 'dfd' || diagram.type === 'context'))) && (
-          <Field label={d.kind === 'process' ? 'Número de proceso' : d.kind === 'store' ? 'Identificador (D1, D2…)' : 'Identificador (a, b, c…)'}>
+          <Field label={d.kind === 'process' ? (diagram.type === 'dfd' ? 'Identificador (P1, P2…)' : 'Número de proceso') : d.kind === 'store' ? 'Identificador (D1, D2…)' : 'Identificador (a, b, c…)'}>
             <input value={d.number ?? ''} onChange={(e) => set({ number: e.target.value })} />
           </Field>
         )}

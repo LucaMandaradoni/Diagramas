@@ -90,8 +90,8 @@ export function sampleDiagrams(): Diagram[] {
       'yourdon',
       [
         ['cli', 'external', 0, 160, { label: 'Cliente', number: 'a' }],
-        ['p1', 'process', 260, 20, { label: 'Registrar pedido', number: '1.0' }],
-        ['p2', 'process', 520, 220, { label: 'Facturar', number: '2.0' }],
+        ['p1', 'process', 260, 20, { label: 'Registrar pedido', number: 'P1' }],
+        ['p2', 'process', 520, 220, { label: 'Facturar', number: 'P2' }],
         ['d1', 'store', 240, 300, { label: 'Pedidos', number: 'D1' }],
         ['d2', 'store', 560, 30, { label: 'Productos', number: 'D2' }],
       ],

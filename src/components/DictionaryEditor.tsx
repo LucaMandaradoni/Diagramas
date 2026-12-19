@@ -1,5 +1,17 @@
-import { useMemo, useState } from 'react';
-import { DICT_TYPES, uid, type DictEntry, type DictEntryType, type Dictionary, type Folder } from '../model';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  addReferencedEntries,
+  DICT_TYPES,
+  dictType,
+  normName,
+  parseComposition,
+  uid,
+  type DictComponent,
+  type DictEntry,
+  type DictEntryType,
+  type Dictionary,
+  type Folder,
+} from '../model';
 
 type Props = {
   dict: Dictionary;
@@ -9,56 +21,182 @@ type Props = {
   onRefresh: () => number;
 };
 
-const SYMBOLS: [string, string][] = [
-  ['=', 'está compuesto por'],
-  ['+', 'y'],
-  ['[ a | b ]', 'uno u otro (selección)'],
-  ['{ }', 'iteración (se repite)'],
-  ['( )', 'opcional'],
-  ['@', 'identificador / clave'],
-  ['* *', 'comentario'],
-];
+const CONTENT_LABEL: Record<DictEntryType, string> = {
+  flujo: 'Estructuras de datos o atributos',
+  almacen: 'Estructuras de datos',
+  estructura: 'Contenido (atributos o estructuras)',
+  elemento: 'Tipo de dato y valores posibles',
+};
+
+const CONTENT_HINT: Record<DictEntryType, string> = {
+  flujo: 'Un componente por renglón, p. ej.\nHistoria_Comercial',
+  almacen: 'Un componente por renglón, p. ej.\nClientes',
+  estructura: 'Un atributo por renglón, p. ej.\nCódigo_Cliente\n(Dirección_Cliente)\nTeléfono_Cliente *(1,3)\n[ DNI / CUIT ]',
+  elemento: 'p. ej. carácter 1 (A/B/C)',
+};
+
+const safeFile = (s: string, def: string) => s.replace(/[^\p{L}\p{N}_ -]+/gu, '').trim().replace(/\s+/g, '_') || def;
 
 function csvCell(s: string) {
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+function download(text: string, type: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Texto del componente con su modalidad, como en las diapositivas. */
+function componentText(c: DictComponent) {
+  let t = c.names.length > 1 ? `[ ${c.names.join(' / ')} ]` : c.names[0];
+  if (c.optional && !c.repeat?.startsWith('0')) t = `(${t})`;
+  if (c.repeat) t += ` *(${c.repeat})`;
+  return t;
+}
+
+/** Renglones de una entrada en el formato de la cátedra. */
+function entryLines(e: DictEntry): string[] {
+  const out = [`${e.name} (${dictType(e.type).short})`];
+  if (e.type === 'flujo') out.push(...(e.where.length ? e.where : ['? - ?']));
+  if (e.type === 'almacen') out.push(e.code || 'D?');
+  if (e.description.trim()) out.push(`Descripción: ${e.description.trim()}`);
+  if (e.type === 'elemento') out.push(e.composition.trim() || '(sin definir)');
+  else out.push(...parseComposition(e.composition).map(componentText));
+  return out;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default function DictionaryEditor({ dict, folders, onChange, onRefresh }: Props) {
   const [filter, setFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState<DictEntryType | ''>('');
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const nameBefore = useRef<string>('');
+  const latest = useRef(dict);
+  useLayoutEffect(() => {
+    latest.current = dict;
+  }, [dict]);
 
-  const set = (patch: Partial<Dictionary>) => onChange({ ...dict, ...patch, updatedAt: Date.now() });
-  const setEntry = (id: string, patch: Partial<DictEntry>) => set({ entries: dict.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  const set = (patch: Partial<Dictionary>) => onChange({ ...latest.current, ...patch, updatedAt: Date.now() });
+  const setEntry = (id: string, patch: Partial<DictEntry>) => set({ entries: latest.current.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
 
-  const rows = useMemo(() => {
+  const say = (m: string) => {
+    setMsg(m);
+    setTimeout(() => setMsg(null), 4500);
+  };
+
+  /** ED y DE por nombre (para resolver los componentes). */
+  const byName = useMemo(() => {
+    const m = new Map<string, DictEntry>();
+    for (const e of dict.entries) if (e.type === 'estructura' || e.type === 'elemento') m.set(normName(e.name), e);
+    return m;
+  }, [dict.entries]);
+
+  /** Quién nombra a cada ED/DE. */
+  const usedBy = useMemo(() => {
+    const m = new Map<string, DictEntry[]>();
+    for (const e of dict.entries) {
+      if (e.type === 'elemento') continue;
+      for (const c of parseComposition(e.composition))
+        for (const n of c.names) {
+          const k = normName(n);
+          const l = m.get(k) ?? [];
+          if (!l.includes(e)) l.push(e);
+          m.set(k, l);
+        }
+    }
+    return m;
+  }, [dict.entries]);
+
+  const groups = useMemo(() => {
     const f = filter.trim().toLowerCase();
-    return dict.entries
-      .filter((e) => (!typeFilter || e.type === typeFilter) && (!f || `${e.name} ${e.composition} ${e.description}`.toLowerCase().includes(f)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+    const visible = dict.entries.filter(
+      (e) => (!typeFilter || e.type === typeFilter) && (!f || `${e.name} ${e.composition} ${e.description} ${e.code ?? ''}`.toLowerCase().includes(f)),
+    );
+    return DICT_TYPES.map((t) => ({
+      type: t,
+      entries: visible.filter((e) => e.type === t.id).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })),
+    })).filter((g) => g.entries.length);
   }, [dict.entries, filter, typeFilter]);
 
-  const addEntry = () => {
-    const e: DictEntry = { id: uid('dd'), name: 'nuevo_elemento', type: 'elemento', composition: '', description: '', where: [], fromDiagrams: false };
-    set({ entries: [...dict.entries, e] });
+  const ordered = groups.flatMap((g) => g.entries);
+
+  const createReferenced = () => {
+    const { entries, added } = addReferencedEntries(latest.current.entries);
+    if (!added.length) return;
+    set({ entries });
+    const ed = added.filter((a) => a.type === 'estructura').length;
+    const de = added.length - ed;
+    say(
+      `Se agregó al diccionario: ${[ed && `${ed} estructura(s) de datos`, de && `${de} atributo(s)`].filter(Boolean).join(' y ')} (${added
+        .map((a) => a.name)
+        .join(', ')}). Completalos más abajo.`,
+    );
+  };
+
+  /** Al renombrar una ED o un atributo, actualiza donde se lo nombra. */
+  const renameRefs = (e: DictEntry) => {
+    const old = nameBefore.current;
+    if (!old || normName(old) === normName(e.name) || (e.type !== 'estructura' && e.type !== 'elemento') || !e.name.trim()) return;
+    const re = new RegExp(`(^|[\\s([/|])${escapeRe(old.trim())}(?=$|[\\s)\\]/|*])`, 'gi');
+    let touched = 0;
+    const entries = latest.current.entries.map((x) => {
+      if (x.type === 'elemento' || x.id === e.id) return x;
+      const lines = x.composition.split('\n').map((l) => l.replace(re, (_m, p: string) => p + e.name.trim()));
+      const c = lines.join('\n');
+      if (c === x.composition) return x;
+      touched++;
+      return { ...x, composition: c };
+    });
+    if (touched) {
+      set({ entries });
+      say(`Se actualizó el nombre en ${touched} entrada(s) que nombraban a «${old.trim()}».`);
+    }
+  };
+
+  const goTo = (e: DictEntry) => {
     setFilter('');
     setTypeFilter('');
+    setFlash(e.id);
+    setTimeout(() => document.getElementById(`dd-${e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+    setTimeout(() => setFlash((f) => (f === e.id ? null : f)), 1600);
+  };
+
+  const addEntry = (type: DictEntryType) => {
+    const base = { flujo: 'Nuevo_Flujo', almacen: 'Nueva_Demora', estructura: 'Nueva_Estructura', elemento: 'Nuevo_Atributo' }[type];
+    const e: DictEntry = { id: uid('dd'), name: base, type, composition: '', description: '', where: [], fromDiagrams: false };
+    set({ entries: [...latest.current.entries, e] });
+    goTo(e);
   };
 
   const exportCsv = () => {
-    const head = ['Nombre', 'Tipo', 'Composición', 'Descripción', 'Aparece en'];
-    const lines = [head, ...rows.map((e) => [e.name, DICT_TYPES.find((t) => t.id === e.type)!.label, e.composition, e.description, e.where.join(' / ')])];
-    const csv = '\ufeff' + lines.map((l) => l.map(csvCell).join(';')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${dict.name.replace(/[^\p{L}\p{N}_ -]+/gu, '').trim().replace(/\s+/g, '_') || 'diccionario'}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const head = ['Nombre', 'Componente', 'Origen - destino / Código', 'Contenido', 'Descripción'];
+    const lines = [
+      head,
+      ...ordered.map((e) => [
+        e.name,
+        `${dictType(e.type).label} (${dictType(e.type).short})`,
+        e.type === 'flujo' ? e.where.join(' / ') : e.type === 'almacen' ? (e.code ?? '') : '',
+        e.type === 'elemento' ? e.composition : parseComposition(e.composition).map(componentText).join('\n'),
+        e.description,
+      ]),
+    ];
+    download('\ufeff' + lines.map((l) => l.map(csvCell).join(';')).join('\n'), 'text/csv;charset=utf-8', `${safeFile(dict.name, 'diccionario')}.csv`);
   };
 
-  const missing = dict.entries.filter((e) => e.fromDiagrams && e.where.length === 0).length;
+  const exportTxt = () => {
+    const text = groups.map((g) => `== ${g.type.plural.toUpperCase()} ==\n\n` + g.entries.map((e) => entryLines(e).join('\n')).join('\n\n')).join('\n\n\n');
+    download(text + '\n', 'text/plain;charset=utf-8', `${safeFile(dict.name, 'diccionario')}.txt`);
+  };
+
+  const missing = dict.entries.filter((e) => (e.type === 'flujo' || e.type === 'almacen') && e.fromDiagrams && e.where.length === 0).length;
+  const incomplete = dict.entries.filter((e) => !e.composition.trim()).length;
 
   return (
     <div className="editor dict">
@@ -66,23 +204,39 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
         <button
           onClick={() => {
             const n = onRefresh();
-            setMsg(n ? `Se agregaron ${n} entrada(s) nuevas desde los diagramas.` : 'El diccionario ya tenía todos los flujos y almacenes de los diagramas.');
-            setTimeout(() => setMsg(null), 4000);
+            say(n ? `Se agregaron ${n} entrada(s) nuevas desde los diagramas.` : 'El diccionario ya tenía todos los flujos y demoras de los diagramas.');
           }}
-          title="Lee los DFD y diagramas de contexto de la carpeta y agrega los flujos y almacenes que falten, sin borrar lo que ya escribiste"
+          title="Lee los DFD y diagramas de contexto de la carpeta y agrega los flujos y demoras que falten, sin borrar lo que ya escribiste"
         >
           ⟳ Actualizar desde los DFD
         </button>
-        <button onClick={addEntry}>+ Agregar entrada</button>
+        <select
+          className="add-select"
+          value=""
+          onChange={(e) => {
+            if (e.target.value) addEntry(e.target.value as DictEntryType);
+          }}
+          title="Agregar una entrada a mano"
+        >
+          <option value="">+ Agregar…</option>
+          {DICT_TYPES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label} ({t.short})
+            </option>
+          ))}
+        </select>
         <span className="sep" />
+        <button onClick={exportTxt} title="Texto con el formato de la cátedra">
+          Exportar TXT
+        </button>
         <button onClick={exportCsv}>Exportar CSV</button>
         <span className="spacer" />
         <input className="search" placeholder="Buscar…" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as DictEntryType | '')}>
-          <option value="">Todos los tipos</option>
+          <option value="">Todos los componentes</option>
           {DICT_TYPES.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.label}
+              {t.plural}
             </option>
           ))}
         </select>
@@ -91,78 +245,163 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
         <div className="dict-main">
           {msg && <div className="dict-msg">{msg}</div>}
           {missing > 0 && (
-            <div className="dict-msg warn">
-              {missing} entrada(s) ya no aparecen en ningún diagrama de la carpeta (marcadas en gris). Revisalas o borralas.
-            </div>
+            <div className="dict-msg warn">{missing} flujo(s) o demora(s) ya no aparecen en ningún diagrama de la carpeta (marcados en gris). Revisalos o borralos.</div>
           )}
-          <table className="dict-table">
-            <thead>
-              <tr>
-                <th style={{ width: '17%' }}>Nombre</th>
-                <th style={{ width: '15%' }}>Tipo</th>
-                <th style={{ width: '30%' }}>Composición</th>
-                <th style={{ width: '20%' }}>Descripción</th>
-                <th style={{ width: '16%' }}>Aparece en</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((e) => (
-                <tr key={e.id} className={e.fromDiagrams && e.where.length === 0 ? 'stale' : ''}>
-                  <td>
-                    <input value={e.name} onChange={(ev) => setEntry(e.id, { name: ev.target.value })} />
-                  </td>
-                  <td>
-                    <select value={e.type} onChange={(ev) => setEntry(e.id, { type: ev.target.value as DictEntryType })}>
-                      {DICT_TYPES.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <textarea
-                      className="mono"
-                      rows={1}
-                      value={e.composition}
-                      placeholder={e.type === 'almacen' ? '= { registro }' : e.type === 'elemento' ? '* tipo, rango o valores *' : '= campo1 + campo2 + { item }'}
-                      onChange={(ev) => setEntry(e.id, { composition: ev.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <textarea rows={1} value={e.description} onChange={(ev) => setEntry(e.id, { description: ev.target.value })} />
-                  </td>
-                  <td className="where">{e.where.length ? e.where.map((w, i) => <div key={i}>{w}</div>) : <span className="muted">{e.fromDiagrams ? 'ya no aparece' : 'agregada a mano'}</span>}</td>
-                  <td>
-                    {confirmDel === e.id ? (
-                      <span className="nowrap">
-                        <button className="danger small" onClick={() => set({ entries: dict.entries.filter((x) => x.id !== e.id) })}>
-                          Borrar
-                        </button>{' '}
-                        <button className="small" onClick={() => setConfirmDel(null)}>
-                          No
+          {groups.map((g) => (
+            <section key={g.type.id} className="dd-section">
+              <h2>
+                {g.type.plural} <span className="muted">({g.type.short})</span>
+              </h2>
+              {g.entries.map((e) => {
+                const stale = (e.type === 'flujo' || e.type === 'almacen') && e.fromDiagrams && e.where.length === 0;
+                const refs = usedBy.get(normName(e.name)) ?? [];
+                const comps = e.type === 'elemento' ? [] : parseComposition(e.composition);
+                const orphan = (e.type === 'estructura' || e.type === 'elemento') && refs.length === 0;
+                return (
+                  <article key={e.id} id={`dd-${e.id}`} className={`dd-card ${stale ? 'stale' : ''} ${flash === e.id ? 'flash' : ''}`}>
+                    <header className="dd-head">
+                      <input
+                        className="dd-name"
+                        value={e.name}
+                        aria-label="Nombre"
+                        onFocus={() => (nameBefore.current = e.name)}
+                        onChange={(ev) => setEntry(e.id, { name: ev.target.value })}
+                        onBlur={() => renameRefs(e)}
+                      />
+                      <span className="dd-suffix">({dictType(e.type).short})</span>
+                      {orphan && <span className="dd-badge">sin uso</span>}
+                      {stale && <span className="dd-badge">ya no aparece en los DFD</span>}
+                      <span className="spacer" />
+                      <select value={e.type} aria-label="Tipo de componente" onChange={(ev) => setEntry(e.id, { type: ev.target.value as DictEntryType })}>
+                        {DICT_TYPES.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      {confirmDel === e.id ? (
+                        <span className="nowrap">
+                          <button className="danger small" onClick={() => set({ entries: latest.current.entries.filter((x) => x.id !== e.id) })}>
+                            Borrar
+                          </button>{' '}
+                          <button className="small" onClick={() => setConfirmDel(null)}>
+                            No
+                          </button>
+                        </span>
+                      ) : (
+                        <button className="icon" title="Eliminar entrada" onClick={() => setConfirmDel(e.id)}>
+                          ×
                         </button>
-                      </span>
-                    ) : (
-                      <button className="icon" title="Eliminar entrada" onClick={() => setConfirmDel(e.id)}>
-                        ×
-                      </button>
+                      )}
+                    </header>
+
+                    {e.type === 'flujo' && (
+                      <div className="dd-row">
+                        <span className="dd-label">Origen - destino</span>
+                        <div className="mono dd-od">{e.where.length ? e.where.map((w) => <div key={w}>{w}</div>) : <span className="muted">? - ? (no está en ningún DFD)</span>}</div>
+                      </div>
                     )}
-                  </td>
-                </tr>
-              ))}
-              {!rows.length && (
-                <tr>
-                  <td colSpan={6} className="muted pad">
-                    {dict.entries.length
-                      ? 'Ninguna entrada coincide con la búsqueda.'
-                      : 'El diccionario está vacío. Creá un DFD en esta carpeta y tocá «Actualizar desde los DFD», o agregá entradas a mano.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                    {e.type === 'almacen' && (
+                      <label className="dd-row">
+                        <span className="dd-label">Código</span>
+                        <input className="mono dd-code" value={e.code ?? ''} placeholder="D1" onChange={(ev) => setEntry(e.id, { code: ev.target.value })} />
+                      </label>
+                    )}
+                    {(e.type === 'estructura' || e.type === 'elemento') && (
+                      <label className="dd-row">
+                        <span className="dd-label">Descripción de la idea</span>
+                        <textarea rows={1} value={e.description} placeholder="(opcional)" onChange={(ev) => setEntry(e.id, { description: ev.target.value })} />
+                      </label>
+                    )}
+
+                    <label className="dd-row">
+                      <span className="dd-label">{CONTENT_LABEL[e.type]}</span>
+                      {e.type === 'elemento' ? (
+                        <input className="mono" value={e.composition} placeholder={CONTENT_HINT.elemento} onChange={(ev) => setEntry(e.id, { composition: ev.target.value })} />
+                      ) : (
+                        <textarea
+                          className="mono dd-content"
+                          rows={2}
+                          value={e.composition}
+                          placeholder={CONTENT_HINT[e.type]}
+                          onChange={(ev) => setEntry(e.id, { composition: ev.target.value })}
+                          onBlur={createReferenced}
+                        />
+                      )}
+                    </label>
+
+                    {comps.length > 0 && (
+                      <div className="dd-chips">
+                        {comps.map((c, i) => (
+                          <span key={i} className="dd-comp">
+                            {c.names.length > 1 && <span className="dd-mod">[</span>}
+                            {c.names.map((n, j) => {
+                              const target = byName.get(normName(n));
+                              return (
+                                <span key={j}>
+                                  {j > 0 && <span className="dd-mod"> / </span>}
+                                  {target ? (
+                                    <button
+                                      className={`dd-chip ${target.composition.trim() ? '' : 'empty'}`}
+                                      title={target.composition.trim() ? `Ir a ${target.name}` : `Ir a ${target.name} (todavía sin definir)`}
+                                      onClick={(ev) => {
+                                        ev.preventDefault();
+                                        goTo(target);
+                                      }}
+                                    >
+                                      {target.name} <small>{dictType(target.type).short}</small>
+                                    </button>
+                                  ) : (
+                                    <span className="dd-chip pending" title="Se agrega al diccionario al salir del campo">
+                                      {n} <small>nuevo</small>
+                                    </span>
+                                  )}
+                                </span>
+                              );
+                            })}
+                            {c.names.length > 1 && <span className="dd-mod">]</span>}
+                            {c.optional && !c.repeat?.startsWith('0') && <span className="dd-mod">opcional</span>}
+                            {c.repeat && <span className="dd-mod">*({c.repeat})</span>}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {e.type === 'flujo' && (
+                      <label className="dd-row">
+                        <span className="dd-label">Descripción</span>
+                        <textarea rows={1} value={e.description} placeholder="(opcional)" onChange={(ev) => setEntry(e.id, { description: ev.target.value })} />
+                      </label>
+                    )}
+                    {e.type === 'almacen' && (
+                      <label className="dd-row">
+                        <span className="dd-label">Descripción</span>
+                        <textarea rows={1} value={e.description} placeholder="(opcional)" onChange={(ev) => setEntry(e.id, { description: ev.target.value })} />
+                      </label>
+                    )}
+
+                    {refs.length > 0 && (
+                      <div className="dd-used">
+                        Lo usan:{' '}
+                        {refs.map((r) => (
+                          <button key={r.id} className="link" onClick={() => goTo(r)}>
+                            {r.name} ({dictType(r.type).short})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </section>
+          ))}
+          {!groups.length && (
+            <p className="muted pad">
+              {dict.entries.length
+                ? 'Ninguna entrada coincide con la búsqueda.'
+                : 'El diccionario está vacío. Creá un DFD en esta carpeta y tocá «Actualizar desde los DFD», o agregá entradas a mano.'}
+            </p>
+          )}
         </div>
         <aside className="inspector">
           <h3>Diccionario de datos</h3>
@@ -181,22 +420,40 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
               ))}
             </select>
           </label>
-          <p className="muted small">Las entradas salen de los DFD y diagramas de contexto de la misma carpeta.</p>
-          <h4>Notación</h4>
+          <p className="muted small">
+            Los flujos (FD) y demoras (DEM) salen de los DFD y diagramas de contexto de la misma carpeta. Cada estructura (ED) o atributo (DE) que nombres en un contenido se agrega
+            solo al diccionario para que lo definas.
+          </p>
+          <h4>Modalidades</h4>
           <table className="symbols">
             <tbody>
-              {SYMBOLS.map(([s, d]) => (
-                <tr key={s}>
-                  <td className="mono">{s}</td>
-                  <td>{d}</td>
-                </tr>
-              ))}
+              <tr>
+                <td className="mono">Nombre</td>
+                <td>obligatorio</td>
+              </tr>
+              <tr>
+                <td className="mono">(Nombre)</td>
+                <td>opcional</td>
+              </tr>
+              <tr>
+                <td className="mono">Nombre *(1,n)</td>
+                <td>repetitivo (mín., máx.). *(0,n) también es opcional</td>
+              </tr>
+              <tr>
+                <td className="mono">[ A / B ]</td>
+                <td>excluyentes: uno u otro</td>
+              </tr>
             </tbody>
           </table>
+          <p className="muted small">Un componente por renglón. Para un atributo (DE) se indica el tipo de dato y sus valores, p. ej. «carácter 1 (A/B/C)».</p>
           <h4>Ejemplo</h4>
-          <p className="mono small example">pedido = @nro_pedido + fecha + cliente + {'{'} línea_pedido {'}'} + (observaciones)</p>
+          <pre className="mono small example">
+            <b>Historia_Comercial</b> (ED){'\n'}Tipo_Cliente{'\n'}Estado_Actual{'\n'}Deuda_Actual{'\n'}Compras_Realizadas *(0,n){'\n'}
+            {'\n'}
+            <b>Tipo_Factura</b> (DE){'\n'}carácter 1 (A/B/C)
+          </pre>
           <p className="muted small">
-            {dict.entries.length} entradas · {dict.entries.filter((e) => e.composition.trim()).length} con composición
+            {dict.entries.length} entradas · {incomplete} sin completar
           </p>
         </aside>
       </div>

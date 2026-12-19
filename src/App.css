@@ -266,3 +266,38 @@ button.small { padding: 1px 8px; font-size: 12px; }
 
 .entity-id { position: absolute; text-align: right; font-size: 11px; font-weight: 700; line-height: 1; z-index: 1; }
 .entity-id .inline-edit { width: 34px; min-width: 0; }
+
+/* Diccionario con formato de la cátedra */
+.dd-section { max-width: 920px; margin: 0 auto 22px; }
+.dd-section h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); margin: 6px 0 10px; border-bottom: 2px solid var(--border); padding-bottom: 4px; }
+.dd-card { background: var(--panel, var(--paper)); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; transition: box-shadow .3s, border-color .3s; }
+.dd-card.stale { opacity: .55; }
+.dd-card.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dd-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.dd-head .spacer { flex: 1; }
+.dd-name { font-weight: 700; font-size: 15px; border: 1px solid transparent; border-radius: 4px; padding: 3px 5px; background: transparent; color: var(--text); min-width: 60px; field-sizing: content; }
+.dd-name:hover { border-color: var(--input-border); }
+.dd-name:focus { border-color: var(--accent); background: var(--input); outline: none; }
+.dd-suffix { font-size: 13px; color: var(--soft); }
+.dd-badge { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; }
+.dd-head select { border: 1px solid var(--input-border); border-radius: 6px; padding: 3px 6px; background: var(--input); color: var(--text); font-size: 12px; }
+.dd-head .icon { color: var(--muted); width: 22px; height: 22px; padding: 0; border: none; background: transparent; font-size: 15px; }
+.dd-row { display: grid; grid-template-columns: 190px 1fr; gap: 8px; align-items: start; margin: 4px 0; font-size: 13px; }
+.dd-label { color: var(--soft); font-size: 12px; padding-top: 6px; }
+.dd-row input, .dd-row textarea { width: 100%; border: 1px solid var(--input-border); border-radius: 5px; padding: 5px 7px; background: var(--input); color: var(--text); font-size: 13px; resize: vertical; }
+.dd-row textarea { field-sizing: content; min-height: 30px; }
+.dd-row textarea.dd-content { min-height: 48px; line-height: 1.45; }
+.dd-row input:focus, .dd-row textarea:focus { border-color: var(--accent); outline: none; }
+.dd-row .dd-code { width: 110px; }
+.dd-od { padding-top: 5px; line-height: 1.5; }
+.dd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px 198px; }
+.dd-comp { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.dd-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 12px; padding: 1px 8px; background: var(--accent-soft); color: var(--text); font-size: 12px; cursor: pointer; }
+.dd-chip small { font-size: 10px; color: var(--soft); }
+.dd-chip.empty { background: transparent; border-style: dashed; }
+.dd-chip.pending { background: transparent; border-style: dotted; cursor: default; color: var(--muted); }
+.dd-mod { color: var(--soft); font-family: ui-monospace, monospace; font-size: 11.5px; }
+.dd-used { font-size: 12px; color: var(--muted); margin: 6px 0 0 198px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button.link { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 12px; text-decoration: underline; }
+.dict .toolbar select.add-select { font-weight: 600; }
+pre.example { white-space: pre-wrap; margin: 0 0 10px; }
