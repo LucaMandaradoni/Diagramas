@@ -302,7 +302,7 @@ export default function Inspector(p: Props) {
       <h4>Atajos</h4>
       <ul className="rules">
         <li>Doble clic sobre un texto para editarlo.</li>
-        <li>Shift + arrastrar: seleccionar varios.</li>
+        <li>Shift + arrastrar: seleccionar todo lo que toque el rectángulo (también flechas). Ctrl + clic: sumar a la selección.</li>
         <li>Ctrl+Z / Ctrl+Y: deshacer / rehacer.</li>
         <li>Ctrl+C, Ctrl+V, Ctrl+D: copiar, pegar, duplicar.</li>
         <li>Supr o Retroceso: eliminar.</li>

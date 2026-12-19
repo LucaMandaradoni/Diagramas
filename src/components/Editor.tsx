@@ -8,6 +8,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  SelectionMode,
   getNodesBounds,
   useEdgesState,
   useNodesInitialized,
@@ -378,6 +379,46 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
     [setNodes],
   );
 
+  /* ---------------- Selección con Shift + arrastrar ---------------- */
+  // React Flow solo selecciona relaciones cuyos dos extremos quedaron seleccionados. Acá además
+  // seleccionamos toda relación que pase por el rectángulo, aunque no toque ningún elemento.
+  const boxStart = useRef<{ x: number; y: number } | null>(null);
+  const onSelectionStart = useCallback(
+    (e: React.MouseEvent) => {
+      boxStart.current = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: false });
+    },
+    [rf],
+  );
+  const onSelectionEnd = useCallback(
+    (e: React.MouseEvent) => {
+      const a = boxStart.current;
+      boxStart.current = null;
+      if (!a) return;
+      const b = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: false });
+      const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
+      if (x2 - x1 < 3 && y2 - y1 < 3) return;
+      const inside = (p: { x: number; y: number }) => p.x >= x1 && p.x <= x2 && p.y >= y1 && p.y <= y2;
+      const hit = new Set<string>();
+      wrapper.current?.querySelectorAll<SVGGElement>('.react-flow__edge').forEach((g) => {
+        const id = g.getAttribute('data-id');
+        const path = g.querySelector<SVGPathElement>('path:not(.react-flow__edge-interaction)');
+        if (!id || !path) return;
+        const len = path.getTotalLength();
+        const steps = Math.max(8, Math.ceil(len / 6));
+        for (let i = 0; i <= steps; i++) {
+          if (inside(path.getPointAtLength((len * i) / steps))) {
+            hit.add(id);
+            return;
+          }
+        }
+      });
+      if (!hit.size) return;
+      // después de que React Flow aplique su propia selección
+      setTimeout(() => setEdges((es) => es.map((ed) => (hit.has(ed.id) && !ed.selected ? { ...ed, selected: true } : ed))), 0);
+    },
+    [rf, setEdges],
+  );
+
   /* ---------------- Copiar / pegar / duplicar ---------------- */
   const clipboard = useRef<Snap | null>(null);
   const copy = useCallback(() => {
@@ -598,8 +639,11 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
               snapToGrid
               snapGrid={[10, 10]}
               deleteKeyCode={['Delete', 'Backspace']}
-              multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
+              multiSelectionKeyCode={['Meta', 'Control']}
               selectionKeyCode="Shift"
+              selectionMode={SelectionMode.Partial}
+              onSelectionStart={onSelectionStart}
+              onSelectionEnd={onSelectionEnd}
               defaultViewport={diagram.viewport}
               minZoom={0.1}
               maxZoom={3}

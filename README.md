@@ -31,7 +31,7 @@ La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD n
 - Las etiquetas de las relaciones se acomodan solas para no superponerse y se editan con doble clic.
 - Tema claro y oscuro.
 - Al mover el límite del sistema se mueven los casos de uso que tiene adentro.
-- Deshacer y rehacer (Ctrl+Z / Ctrl+Y), copiar, pegar y duplicar (Ctrl+C / Ctrl+V / Ctrl+D), selección múltiple con Shift.
+- Deshacer y rehacer (Ctrl+Z / Ctrl+Y), copiar, pegar y duplicar (Ctrl+C / Ctrl+V / Ctrl+D). Shift + arrastrar selecciona todo lo que toca el rectángulo, flechas incluidas; Ctrl + clic suma elementos a la selección.
 - Guardado automático en el navegador, con varios diagramas.
 - Guardar y abrir archivos `.diagrama.json`, que se pueden versionar con Git.
 - Exportar a PNG y SVG.
