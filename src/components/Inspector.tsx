@@ -45,11 +45,13 @@ const RULES: Record<Diagram['type'], string[]> = {
   ],
   context: [
     'Un único proceso (el sistema, nivel 0) rodeado de entidades externas.',
-    'Todos los flujos van entre el sistema y una entidad externa, y llevan nombre.',
+    'Todos los flujos van entre el sistema y una entidad externa, y llevan nombre. El flujo estímulo (línea doble) es el que dispara al sistema.',
     'No se muestran almacenes de datos en el diagrama de contexto.',
   ],
   dfd: [
-    'Todo flujo de datos tiene al menos un proceso en uno de sus extremos.',
+    'Los flujos unen procesos, entidades externas y almacenes. Una entidad externa puede escribir o leer un almacén (datos demorados).',
+    'No se permiten flujos almacén → almacén ni entidad externa → entidad externa.',
+    'Flujo estímulo (línea doble): dispara la ejecución de un proceso.',
     'Los procesos se numeran (1.0, 2.0… o 1.1, 1.2… al descomponer) y se nombran con verbo + objeto.',
     'Cada flujo lleva un nombre (sustantivo) que describe los datos que transporta.',
     'Mantené el balanceo: los flujos de entrada/salida deben coincidir con el nivel superior.',
@@ -187,7 +189,7 @@ export default function Inspector(p: Props) {
         </Field>
         <p className="muted small">{EDGE_KINDS[d.kind].help}</p>
         {d.kind !== 'noteAnchor' && (
-          <Field label={d.kind === 'dataFlow' || d.kind === 'biFlow' ? 'Nombre del flujo (datos)' : 'Nombre / etiqueta'}>
+          <Field label={d.kind === 'dataFlow' || d.kind === 'biFlow' || d.kind === 'stimulusFlow' ? 'Nombre del flujo (datos)' : 'Nombre / etiqueta'}>
             <input value={d.label ?? ''} onChange={(ev) => set({ label: ev.target.value })} />
           </Field>
         )}
@@ -238,7 +240,10 @@ export default function Inspector(p: Props) {
             <option value="curved">Curvo</option>
           </select>
         </Field>
+        <p className="muted small">Seleccioná la relación y arrastrá el punto azul para curvarla o quebrarla. Las etiquetas también se pueden arrastrar.</p>
         <div className="buttons">
+          {d.bend && <button onClick={() => set({ bend: undefined })}>Quitar curvatura manual</button>}
+          {d.labelOffsets && Object.keys(d.labelOffsets).length > 0 && <button onClick={() => set({ labelOffsets: undefined })}>Reubicar etiquetas</button>}
           <button onClick={() => p.reverseEdge(e.id)}>⇄ Invertir sentido</button>
           <button className="danger" onClick={p.deleteSelection}>
             Eliminar
@@ -283,6 +288,7 @@ export default function Inspector(p: Props) {
         <li>Ctrl+Z / Ctrl+Y: deshacer / rehacer.</li>
         <li>Ctrl+C, Ctrl+V, Ctrl+D: copiar, pegar, duplicar.</li>
         <li>Supr o Retroceso: eliminar.</li>
+        <li>Seleccioná una relación y arrastrá su punto azul para curvarla. Arrastrá una etiqueta para moverla.</li>
       </ul>
     </aside>
   );

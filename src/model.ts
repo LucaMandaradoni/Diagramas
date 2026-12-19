@@ -309,6 +309,7 @@ export type EdgeKind =
   | 'extend'
   | 'ucGeneralization'
   | 'dataFlow'
+  | 'stimulusFlow'
   | 'biFlow'
   | 'erLine'
   | 'crowRel';
@@ -352,8 +353,14 @@ export type EdgeData = {
   targetCard?: CrowCard;
   /** Pata de gallo: relación identificadora (línea continua) o no (punteada). */
   identifying?: boolean;
+  /** Punto de quiebre/curvatura elegido por el usuario, relativo al punto medio entre los dos nodos. */
+  bend?: { x: number; y: number };
+  /** Desplazamiento manual de cada etiqueta (label, source, target). */
+  labelOffsets?: Partial<Record<LabelPart, { x: number; y: number }>>;
   [key: string]: unknown;
 };
+
+export type LabelPart = 'label' | 'source' | 'target';
 
 export type DEdge = Edge<EdgeData>;
 
@@ -361,6 +368,8 @@ export type EdgeKindDef = {
   kind: EdgeKind;
   label: string;
   dashed: boolean;
+  /** Línea doble (p. ej. flujo estímulo). */
+  double?: boolean;
   start: Deco;
   end: Deco;
   defaultLabel?: string;
@@ -453,6 +462,15 @@ export const EDGE_KINDS: Record<EdgeKind, EdgeKindDef> = {
     help: 'Arrastrá desde el HIJO hacia el PADRE (actores o casos de uso).',
   },
   dataFlow: { kind: 'dataFlow', label: 'Flujo de datos', dashed: false, start: 'none', end: 'filledArrow', help: 'Datos en movimiento. Ponele un nombre.' },
+  stimulusFlow: {
+    kind: 'stimulusFlow',
+    label: 'Flujo estímulo',
+    dashed: false,
+    double: true,
+    start: 'none',
+    end: 'filledArrow',
+    help: 'Flujo que dispara (estimula) un proceso. Igual que un flujo de datos, pero con línea doble.',
+  },
   biFlow: {
     kind: 'biFlow',
     label: 'Flujo bidireccional',
@@ -487,7 +505,7 @@ export function edgeKindsFor(type: DiagramType, notation: Notation): EdgeKind[] 
       return ['ucAssociation', 'include', 'extend', 'ucGeneralization', 'noteAnchor'];
     case 'context':
     case 'dfd':
-      return ['dataFlow', 'biFlow'];
+      return ['dataFlow', 'stimulusFlow', 'biFlow'];
     case 'er':
       return notation === 'crowsfoot' ? ['crowRel'] : ['erLine'];
   }
@@ -551,11 +569,9 @@ export function validateConnection(
       if (s === 'external' && t === 'external') return 'En el diagrama de contexto los flujos van siempre entre el sistema y una entidad externa.';
       return 'En el diagrama de contexto solo hay un proceso (el sistema) y entidades externas.';
     case 'dfd':
-      if (s !== 'process' && t !== 'process') {
-        if (s === 'store' && t === 'store') return 'Un flujo no puede ir de almacén a almacén: debe pasar por un proceso.';
-        if (s === 'external' && t === 'external') return 'Dos entidades externas no se comunican directamente en un DFD.';
-        return 'Las entidades externas y los almacenes solo se comunican a través de un proceso.';
-      }
+      if (s === 'store' && t === 'store') return 'Un flujo no puede ir de almacén a almacén: debe pasar por un proceso.';
+      if (s === 'external' && t === 'external') return 'Dos entidades externas no se comunican directamente en un DFD.';
+      // Entidad externa ↔ almacén: datos demorados generados o consultados desde afuera del sistema.
       return null;
     case 'er':
       if (edgeKind === 'crowRel') return s === 'table' && t === 'table' ? null : 'Conexión no válida.';

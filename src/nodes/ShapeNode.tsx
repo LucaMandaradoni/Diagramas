@@ -4,7 +4,10 @@ import { NODE_KINDS, type DNode } from '../model';
 import { useDiagram } from '../context';
 import { EditableText, Handles, Resizer } from './common';
 
-const S = { stroke: '#1f2328', strokeWidth: 1.5, fill: '#fff' } as const;
+/** Colores por variables CSS para que el tema claro/oscuro se aplique a las figuras. */
+const S = { strokeWidth: 1.5, style: { stroke: 'var(--ink)', fill: 'var(--paper)' } };
+const SN = { strokeWidth: 1.5, style: { stroke: 'var(--ink)', fill: 'none' } };
+const PAPER = { style: { fill: 'var(--paper)', stroke: 'none' } };
 
 function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
   const { notation } = useDiagram();
@@ -23,8 +26,8 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       const f = 14;
       shape = (
         <>
-          <path d={`M0.75 0.75 H${w - f} L${w - 0.75} ${f} V${h - 0.75} H0.75 Z`} {...S} fill="#fffbe6" />
-          <path d={`M${w - f} 0.75 V${f} H${w - 0.75}`} {...S} fill="none" />
+          <path d={`M0.75 0.75 H${w - f} L${w - 0.75} ${f} V${h - 0.75} H0.75 Z`} strokeWidth={1.5} style={{ stroke: 'var(--ink)', fill: 'var(--note)' }} />
+          <path d={`M${w - f} 0.75 V${f} H${w - 0.75}`} {...SN} />
         </>
       );
       labelBox = { inset: '6px 18px 6px 8px', justifyContent: 'flex-start', alignItems: 'flex-start' };
@@ -40,8 +43,8 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       const arms = fh * 0.36;
       const spread = Math.min(w * 0.32, fh * 0.28);
       shape = (
-        <g {...S} fill="none">
-          <circle cx={cx} cy={r + 1} r={r} fill="#fff" />
+        <g {...SN}>
+          <circle cx={cx} cy={r + 1} r={r} style={{ fill: 'var(--paper)' }} />
           <line x1={cx} y1={neck} x2={cx} y2={hip} />
           <line x1={cx - spread} y1={arms} x2={cx + spread} y2={arms} />
           <line x1={cx} y1={hip} x2={cx - spread} y2={fh - 1} />
@@ -58,7 +61,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       shape = (
         <>
           <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 1} ry={h / 2 - 1} {...S} strokeDasharray={data.kind === 'attribute' && v === 'derived' ? '5 4' : undefined} />
-          {data.kind === 'attribute' && v === 'multivalued' && <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 5} ry={h / 2 - 5} {...S} fill="none" />}
+          {data.kind === 'attribute' && v === 'multivalued' && <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 5} ry={h / 2 - 5} {...SN} />}
         </>
       );
       labelBox = { inset: `0 ${w * 0.12}px` };
@@ -96,7 +99,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
     case 'external': {
       shape = gane ? (
         <>
-          <rect x={5} y={5} width={w - 5} height={h - 5} fill="#9aa4ae" stroke="none" />
+          <rect x={5} y={5} width={w - 5} height={h - 5} style={{ fill: 'var(--shadow)' }} />
           <rect x={0.75} y={0.75} width={w - 6} height={h - 6} {...S} />
         </>
       ) : (
@@ -110,8 +113,8 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       if (gane) {
         shape = (
           <>
-            <rect x={0} y={0} width={w} height={h} fill="#fff" stroke="none" />
-            <path d={`M${w} 0.75 H0.75 V${h - 0.75} H${w}`} {...S} fill="none" />
+            <rect x={0} y={0} width={w} height={h} {...PAPER} />
+            <path d={`M${w} 0.75 H0.75 V${h - 0.75} H${w}`} {...SN} />
             <line x1={40} y1={0.75} x2={40} y2={h - 0.75} {...S} />
           </>
         );
@@ -122,13 +125,21 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
         );
         labelBox = { left: 44, right: 4, top: 0, bottom: 0 };
       } else {
+        // Yourdon / DeMarco: dos líneas paralelas; el identificador va a la izquierda separado por una línea
         shape = (
           <>
-            <rect x={0} y={0} width={w} height={h} fill="#fff" stroke="none" />
+            <rect x={0} y={0} width={w} height={h} {...PAPER} />
             <line x1={0} y1={0.75} x2={w} y2={0.75} {...S} />
             <line x1={0} y1={h - 0.75} x2={w} y2={h - 0.75} {...S} />
+            <line x1={40} y1={0.75} x2={40} y2={h - 0.75} {...S} />
           </>
         );
+        extra = (
+          <div className="shape-number" style={{ left: 0, width: 40, top: 0, bottom: 0 }}>
+            <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="D?" />
+          </div>
+        );
+        labelBox = { left: 44, right: 4, top: 0, bottom: 0 };
       }
       break;
     }
@@ -137,7 +148,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       shape = (
         <>
           <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} {...S} />
-          {data.kind === 'weakEntity' && <rect x={5} y={5} width={w - 10} height={h - 10} {...S} fill="none" />}
+          {data.kind === 'weakEntity' && <rect x={5} y={5} width={w - 10} height={h - 10} {...SN} />}
         </>
       );
       labelStyle = { fontWeight: 600 };
@@ -148,7 +159,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       shape = (
         <>
           <polygon points={pts(1)} {...S} />
-          {data.kind === 'identifyingRelationship' && <polygon points={pts(8)} {...S} fill="none" />}
+          {data.kind === 'identifyingRelationship' && <polygon points={pts(8)} {...SN} />}
         </>
       );
       labelBox = { inset: `${h * 0.2}px ${w * 0.2}px` };

@@ -21,6 +21,7 @@ import {
 import { toPng, toSvg } from 'html-to-image';
 import { nodeTypes } from '../nodes';
 import RelationEdge from '../edges/RelationEdge';
+import LabelLayer from '../edges/LabelLayer';
 import { DiagramContext } from '../context';
 import {
   EDGE_KINDS,
@@ -60,6 +61,22 @@ function snapshot(nodes: DNode[], edges: DEdge[]): Snap {
   };
 }
 
+/** Próximo número libre: D1, D2… para almacenes y 1, 2… para procesos de un DFD. */
+function nextNumber(nodes: DNode[], kind: NodeKind): string | null {
+  if (kind === 'store') {
+    const used = nodes.filter((n) => n.data.kind === 'store').map((n) => /^\s*D\s*(\d+)/i.exec(n.data.number ?? '')?.[1]);
+    const max = Math.max(0, ...used.map((u) => (u ? parseInt(u, 10) : 0)));
+    return `D${max + 1}`;
+  }
+  if (kind === 'process') {
+    const nums = nodes.filter((n) => n.data.kind === 'process').map((n) => n.data.number ?? '');
+    const max = Math.max(0, ...nums.map((u) => parseInt(u, 10) || 0));
+    const decimal = nums.some((u) => /^\d+\.0$/.test(u.trim()));
+    return decimal ? `${max + 1}.0` : `${max + 1}`;
+  }
+  return null;
+}
+
 function download(url: string, filename: string) {
   const a = document.createElement('a');
   a.href = url;
@@ -72,6 +89,7 @@ const safeName = (s: string) => s.replace(/[^\p{L}\p{N}_ -]+/gu, '').trim().repl
 type Props = {
   diagram: Diagram;
   onChange: (d: Diagram) => void;
+  theme: 'light' | 'dark';
 };
 
 export default function Editor(props: Props) {
@@ -82,7 +100,7 @@ export default function Editor(props: Props) {
   );
 }
 
-function EditorInner({ diagram, onChange }: Props) {
+function EditorInner({ diagram, onChange, theme }: Props) {
   const { type, notation } = diagram;
   const [nodes, setNodes, onNodesChange] = useNodesState<DNode>(diagram.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<DEdge>(diagram.edges);
@@ -177,7 +195,6 @@ function EditorInner({ diagram, onChange }: Props) {
   }, [restore]);
 
   /* ---------------- Alta de elementos ---------------- */
-  const cascade = useRef(0);
   const addNode = useCallback(
     (kind: NodeKind, defaults?: Partial<NodeData>, at?: { x: number; y: number }) => {
       if (type === 'context' && kind === 'process' && rf.getNodes().some((n) => n.data.kind === 'process')) {
@@ -190,20 +207,34 @@ function EditorInner({ diagram, onChange }: Props) {
         const r = wrapper.current!.getBoundingClientRect();
         const c = rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
         pos = { x: c.x, y: c.y };
-        // Evitamos apilar el elemento nuevo encima de otro
-        const occupied = (q: { x: number; y: number }) =>
-          rf.getNodes().some((n) => {
+        // Evitamos apilar el elemento nuevo encima de otro: buscamos un lugar libre cerca del centro
+        const free = (q: { x: number; y: number }) =>
+          !rf.getNodes().some((n) => {
             if (n.data.kind === 'boundary') return false;
             const w = n.measured?.width ?? n.width ?? 0;
             const h = n.measured?.height ?? n.height ?? 0;
-            return q.x > n.position.x - 20 && q.x < n.position.x + w + 20 && q.y > n.position.y - 20 && q.y < n.position.y + h + 20;
+            const gap = 30;
+            return (
+              q.x - size.width / 2 < n.position.x + w + gap &&
+              q.x + size.width / 2 > n.position.x - gap &&
+              q.y - size.height / 2 < n.position.y + h + gap &&
+              q.y + size.height / 2 > n.position.y - gap
+            );
           });
-        for (let i = 0; i < 30 && occupied(pos); i++) {
-          const k = ++cascade.current;
-          pos = { x: c.x + ((k % 5) - 2) * 190, y: c.y + (Math.floor(k / 5) % 4) * 140 - 140 };
+        search: for (let ring = 1; ring <= 12 && !free(pos); ring++) {
+          for (let k = 0; k < ring * 8; k++) {
+            const a = (k / (ring * 8)) * Math.PI * 2;
+            const q = { x: c.x + Math.cos(a) * ring * 70, y: c.y + Math.sin(a) * ring * 55 };
+            if (free(q)) {
+              pos = q;
+              break search;
+            }
+          }
         }
       }
-      const n = makeNode(kind, { x: Math.round(pos.x - size.width / 2), y: Math.round(pos.y - size.height / 2) }, defaults);
+      const extra: Partial<NodeData> = { ...defaults };
+      if (type === 'dfd' && (kind === 'store' || kind === 'process')) extra.number = nextNumber(rf.getNodes(), kind)!;
+      const n = makeNode(kind, { x: Math.round(pos.x - size.width / 2), y: Math.round(pos.y - size.height / 2) }, extra);
       n.selected = true;
       setNodes((ns) => [...ns.map((x) => ({ ...x, selected: false })), n]);
     },
@@ -324,16 +355,21 @@ function EditorInner({ diagram, onChange }: Props) {
     const clip = clipboard.current;
     if (!clip) return;
     const map = new Map<string, string>();
+    const all = [...rf.getNodes()];
     const newNodes = clip.nodes.map((n) => {
       const id = uid('n');
       map.set(n.id, id);
-      return { ...n, id, selected: true, position: { x: n.position.x + 30, y: n.position.y + 30 }, data: { ...n.data } };
+      const data = { ...n.data };
+      if (type === 'dfd' && (data.kind === 'store' || data.kind === 'process')) data.number = nextNumber(all, data.kind)!;
+      const copy = { ...n, id, selected: true, position: { x: n.position.x + 30, y: n.position.y + 30 }, data };
+      all.push(copy);
+      return copy;
     });
     const newEdges = clip.edges.map((e) => ({ ...e, id: uid('e'), source: map.get(e.source)!, target: map.get(e.target)!, data: e.data ? { ...e.data } : e.data }));
     clipboard.current = { nodes: newNodes, edges: newEdges };
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), ...newNodes]);
     setEdges((es) => [...es.map((e) => ({ ...e, selected: false })), ...newEdges]);
-  }, [setNodes, setEdges]);
+  }, [setNodes, setEdges, rf, type]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -378,14 +414,14 @@ function EditorInner({ diagram, onChange }: Props) {
       const h = Math.ceil(b.height + pad * 2);
       const el = wrapper.current!.querySelector('.react-flow__viewport') as HTMLElement;
       const opts = {
-        backgroundColor: '#ffffff',
+        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() || '#ffffff',
         width: w,
         height: h,
         pixelRatio: 2,
         style: { width: `${w}px`, height: `${h}px`, transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)` },
         filter: (node: HTMLElement) => {
           const c = node.classList;
-          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control'));
+          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle'));
         },
       };
       try {
@@ -426,7 +462,14 @@ function EditorInner({ diagram, onChange }: Props) {
                 ...e,
                 source: e.target,
                 target: e.source,
-                data: { ...e.data!, sourceLabel: e.data?.targetLabel, targetLabel: e.data?.sourceLabel, sourceCard: e.data?.targetCard, targetCard: e.data?.sourceCard },
+                data: {
+                  ...e.data!,
+                  sourceLabel: e.data?.targetLabel,
+                  targetLabel: e.data?.sourceLabel,
+                  sourceCard: e.data?.targetCard,
+                  targetCard: e.data?.sourceCard,
+                  labelOffsets: e.data?.labelOffsets && { ...e.data.labelOffsets, source: e.data.labelOffsets.target, target: e.data.labelOffsets.source },
+                },
               }
             : e,
         ),
@@ -524,9 +567,16 @@ function EditorInner({ diagram, onChange }: Props) {
               onMoveEnd={() => persist(snapshot(rf.getNodes(), rf.getEdges()))}
               proOptions={{ hideAttribution: true }}
             >
-              <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#c9ced6" />
+              <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color={theme === 'dark' ? '#2f3a48' : '#c9ced6'} />
               <Controls showInteractive={false} />
-              <MiniMap pannable zoomable nodeColor="#dbe4ee" nodeStrokeColor="#555" maskColor="rgba(240,242,245,0.7)" />
+              <LabelLayer />
+              <MiniMap
+                pannable
+                zoomable
+                nodeColor={theme === 'dark' ? '#3a4656' : '#dbe4ee'}
+                nodeStrokeColor={theme === 'dark' ? '#8796a8' : '#555'}
+                maskColor={theme === 'dark' ? 'rgba(10,14,20,0.6)' : 'rgba(240,242,245,0.7)'}
+              />
             </ReactFlow>
             {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
           </div>

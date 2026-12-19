@@ -85,6 +85,10 @@ export type Routed = {
   source: EndPoint;
   target: EndPoint;
   label: Pt;
+  /** Normal (unitaria) de la línea en el punto de la etiqueta, para separar etiquetas. */
+  normal: Pt;
+  /** Punto que el usuario arrastra para curvar o quebrar la relación. */
+  handle: Pt | null;
 };
 
 const sideVec: Record<Position, Pt> = {
@@ -110,15 +114,20 @@ function sideMid(b: Box, s: Position, shift: number): Pt {
   }
 }
 
+/** Punto medio entre los centros: referencia para el punto de curvatura (así se mueve con los nodos). */
+export const bendOrigin = (sb: Box, tb: Box): Pt => mul(add(center(sb), center(tb)), 0.5);
+
 /**
  * Calcula el recorrido de una relación entre dos figuras.
  * `offset` separa relaciones paralelas entre el mismo par de nodos.
+ * `bend` es el punto de curvatura elegido por el usuario (relativo a bendOrigin).
  */
-export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'curved', offset: number): Routed {
+export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'curved', offset: number, bend?: Pt | null): Routed {
   const sc = center(sb);
   const tc = center(tb);
   const d = norm(sub(tc, sc));
   const n = perp(d);
+  const origin = bendOrigin(sb, tb);
 
   if (routing === 'orthogonal') {
     const dx = tc.x - sc.x;
@@ -135,6 +144,7 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
     }
     const s = sideMid(sb, sp, offset);
     const t = sideMid(tb, tp, offset);
+    const w = bend ? add(origin, bend) : null;
     const [path, lx, ly] = getSmoothStepPath({
       sourceX: s.x,
       sourceY: s.y,
@@ -144,30 +154,50 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
       targetPosition: tp,
       borderRadius: 0,
       offset: 16,
+      centerX: w?.x,
+      centerY: w?.y,
     });
+    const horizontal = sp === Position.Left || sp === Position.Right;
     return {
       path,
       source: { p: s, dir: mul(sideVec[sp], -1) },
       target: { p: t, dir: mul(sideVec[tp], -1) },
       label: { x: lx, y: ly },
+      normal: horizontal ? { x: 1, y: 0 } : { x: 0, y: 1 },
+      handle: { x: lx, y: ly },
     };
   }
 
   if (routing === 'curved') {
     const dist = len(sub(tc, sc));
-    const bulge = dist * 0.18 + offset * 1.6;
-    const ctrl = add(mul(add(sc, tc), 0.5), mul(n, bulge));
-    const s = boundaryPoint(sb, sc, ctrl);
-    const t = boundaryPoint(tb, tc, ctrl);
-    // Ajustamos el punto de control para que pase por el medio de la curva visible
-    const mid = mul(add(s, t), 0.5);
-    const c2 = add(mid, mul(n, bulge));
-    const label = add(add(mul(s, 0.25), mul(c2, 0.5)), mul(t, 0.25));
+    // W: punto por el que pasa la curva (su "panza")
+    const w = bend ? add(origin, bend) : add(origin, mul(n, dist * 0.09 + offset * 0.8));
+    const c0 = sub(mul(w, 2), origin);
+    const s = boundaryPoint(sb, sc, c0);
+    const t = boundaryPoint(tb, tc, c0);
+    const c = sub(mul(w, 2), mul(add(s, t), 0.5));
     return {
-      path: `M ${s.x} ${s.y} Q ${c2.x} ${c2.y} ${t.x} ${t.y}`,
-      source: { p: s, dir: norm(sub(s, c2)) },
-      target: { p: t, dir: norm(sub(t, c2)) },
-      label,
+      path: `M ${s.x} ${s.y} Q ${c.x} ${c.y} ${t.x} ${t.y}`,
+      source: { p: s, dir: norm(sub(s, c)) },
+      target: { p: t, dir: norm(sub(t, c)) },
+      label: w,
+      normal: perp(norm(sub(t, s))),
+      handle: w,
+    };
+  }
+
+  if (bend) {
+    // Recta con un quiebre en el punto elegido
+    const w = add(origin, bend);
+    const s = boundaryPoint(sb, sc, w);
+    const t = boundaryPoint(tb, tc, w);
+    return {
+      path: `M ${s.x} ${s.y} L ${w.x} ${w.y} L ${t.x} ${t.y}`,
+      source: { p: s, dir: norm(sub(s, w)) },
+      target: { p: t, dir: norm(sub(t, w)) },
+      label: w,
+      normal: perp(norm(sub(t, s))),
+      handle: w,
     };
   }
 
@@ -176,11 +206,14 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
   const to = clampInside(tb, add(tc, mul(n, offset)));
   const s = boundaryPoint(sb, so, to);
   const t = boundaryPoint(tb, to, so);
+  const mid = mul(add(s, t), 0.5);
   return {
     path: `M ${s.x} ${s.y} L ${t.x} ${t.y}`,
     source: { p: s, dir: norm(sub(s, t)) },
     target: { p: t, dir: norm(sub(t, s)) },
-    label: mul(add(s, t), 0.5),
+    label: mid,
+    normal: n,
+    handle: mid,
   };
 }
 
@@ -195,6 +228,8 @@ export function selfLoop(b: Box, index: number): Routed {
     source: { p: s, dir: { x: 0, y: 1 } },
     target: { p: t, dir: { x: -1, y: 0 } },
     label: { x: (s.x + t.x + k) / 2, y: s.y - k },
+    normal: { x: 0, y: -1 },
+    handle: null,
   };
 }
 

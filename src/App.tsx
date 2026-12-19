@@ -20,6 +20,18 @@ function loadDiagrams(): Diagram[] {
   return sampleDiagrams();
 }
 
+type Theme = 'light' | 'dark';
+const THEME_KEY = 'diagramador.tema';
+function initialTheme(): Theme {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    if (t === 'light' || t === 'dark') return t;
+  } catch {
+    /* sin almacenamiento */
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 const newId = () => `d_${Math.random().toString(36).slice(2, 10)}`;
 
 export default function App() {
@@ -35,6 +47,16 @@ export default function App() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [theme]);
 
   const current = diagrams.find((d) => d.id === currentId) ?? diagrams[0] ?? null;
 
@@ -120,6 +142,9 @@ export default function App() {
             }}
           />
         </div>
+        <button className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? '☀ Tema claro' : '☾ Tema oscuro'}
+        </button>
         <div className="doc-list">
           {diagrams.map((d) => (
             <div key={d.id} className={`doc ${current?.id === d.id ? 'active' : ''}`} onClick={() => setCurrentId(d.id)}>
@@ -155,7 +180,7 @@ export default function App() {
       </nav>
       <main className="main">
         {current ? (
-          <Editor key={current.id} diagram={current} onChange={onChange} />
+          <Editor key={current.id} diagram={current} onChange={onChange} theme={theme} />
         ) : (
           <div className="empty">
             <p>Creá un diagrama para empezar.</p>
