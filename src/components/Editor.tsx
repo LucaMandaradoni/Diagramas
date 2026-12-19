@@ -412,9 +412,9 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
           }
         }
       });
-      if (!hit.size) return;
-      // después de que React Flow aplique su propia selección
-      setTimeout(() => setEdges((es) => es.map((ed) => (hit.has(ed.id) && !ed.selected ? { ...ed, selected: true } : ed))), 0);
+      // React Flow además marca todas las relaciones conectadas a los elementos seleccionados,
+      // aunque pasen lejos del rectángulo. Dejamos seleccionadas exactamente las que lo cruzan.
+      setTimeout(() => setEdges((es) => es.map((ed) => (!!ed.selected === hit.has(ed.id) ? ed : { ...ed, selected: hit.has(ed.id) }))), 0);
     },
     [rf, setEdges],
   );
