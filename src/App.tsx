@@ -24,7 +24,13 @@ const newId = () => `d_${Math.random().toString(36).slice(2, 10)}`;
 
 export default function App() {
   const [diagrams, setDiagrams] = useState<Diagram[]>(loadDiagrams);
-  const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
+  const [currentId, setCurrentId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(CURRENT_KEY);
+    } catch {
+      return null;
+    }
+  });
   const [creating, setCreating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +51,11 @@ export default function App() {
   }, [diagrams]);
 
   useEffect(() => {
-    if (current) localStorage.setItem(CURRENT_KEY, current.id);
+    try {
+      if (current) localStorage.setItem(CURRENT_KEY, current.id);
+    } catch {
+      /* almacenamiento no disponible */
+    }
   }, [current]);
 
   const onChange = useCallback((d: Diagram) => {
