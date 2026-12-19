@@ -355,6 +355,8 @@ export type EdgeData = {
   identifying?: boolean;
   /** Punto de quiebre/curvatura elegido por el usuario, relativo al punto medio entre los dos nodos. */
   bend?: { x: number; y: number };
+  /** Flujo que sale de un almacén: copia el nombre del flujo de entrada (false = nombre propio). */
+  syncName?: boolean;
   /** Desplazamiento manual de cada etiqueta (label, source, target). */
   labelOffsets?: Partial<Record<LabelPart, { x: number; y: number }>>;
   [key: string]: unknown;
@@ -603,8 +605,11 @@ export const defaultRouting = (type: DiagramType): Routing => (type === 'dfd' ||
 /* ------------------------------------------------------------------ */
 
 export type Diagram = {
+  kind?: 'diagram';
   id: string;
   name: string;
+  /** Carpeta (proyecto) a la que pertenece. */
+  folderId?: string | null;
   type: DiagramType;
   notation: Notation;
   nodes: DNode[];
@@ -646,4 +651,96 @@ export function makeEdge(type: DiagramType, kind: EdgeKind, source: string, targ
 
 export function defaultNotation(type: DiagramType): Notation {
   return DIAGRAM_TYPES.find((d) => d.id === type)!.notations[0].id;
+}
+
+/** Carpeta de proyecto: agrupa diagramas y diccionarios relacionados. */
+export type Folder = { id: string; name: string; collapsed?: boolean };
+
+/* ------------------------------------------------------------------ */
+/* Diccionario de datos                                                */
+/* ------------------------------------------------------------------ */
+
+export type DictEntryType = 'flujo' | 'almacen' | 'estructura' | 'elemento';
+
+export const DICT_TYPES: { id: DictEntryType; label: string }[] = [
+  { id: 'flujo', label: 'Flujo de datos' },
+  { id: 'almacen', label: 'Almacén (demora)' },
+  { id: 'estructura', label: 'Estructura de datos' },
+  { id: 'elemento', label: 'Elemento de datos' },
+];
+
+export type DictEntry = {
+  id: string;
+  name: string;
+  type: DictEntryType;
+  /** Composición en notación de diccionario: = a + b + {c} + (d) + [e | f]. */
+  composition: string;
+  description: string;
+  /** Dónde aparece en los diagramas de la carpeta (se recalcula al actualizar). */
+  where: string[];
+  /** true si salió de un diagrama; false si el usuario la agregó a mano. */
+  fromDiagrams: boolean;
+};
+
+export type Dictionary = {
+  kind: 'dictionary';
+  id: string;
+  name: string;
+  folderId?: string | null;
+  entries: DictEntry[];
+  updatedAt: number;
+};
+
+export type Doc = Diagram | Dictionary;
+export const isDictionary = (d: Doc): d is Dictionary => d.kind === 'dictionary';
+
+const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Recorre los DFD y diagramas de contexto y junta los flujos con nombre y los almacenes. */
+export function collectDictionary(diagrams: Diagram[]): Omit<DictEntry, 'id' | 'composition' | 'description'>[] {
+  const map = new Map<string, Omit<DictEntry, 'id' | 'composition' | 'description'>>();
+  const add = (name: string, type: DictEntryType, where: string) => {
+    const key = `${type}:${normName(name)}`;
+    if (!name.trim()) return;
+    const e = map.get(key) ?? { name: name.trim().replace(/\s+/g, ' '), type, where: [], fromDiagrams: true };
+    if (!e.where.includes(where)) e.where.push(where);
+    map.set(key, e);
+  };
+  for (const d of diagrams) {
+    if (d.type !== 'dfd' && d.type !== 'context') continue;
+    const byId = new Map(d.nodes.map((n) => [n.id, n]));
+    const nodeName = (id: string) => {
+      const n = byId.get(id);
+      if (!n) return '?';
+      return n.data.number ? `${n.data.number} ${n.data.label}` : n.data.label;
+    };
+    for (const n of d.nodes) {
+      if (n.data.kind === 'store') add(n.data.label, 'almacen', `${d.name}: ${n.data.number ? n.data.number + ' ' : ''}${n.data.label}`);
+    }
+    for (const e of d.edges) {
+      if (!e.data || !['dataFlow', 'stimulusFlow', 'biFlow'].includes(e.data.kind)) continue;
+      add(e.data.label ?? '', 'flujo', `${d.name}: ${nodeName(e.source)} → ${nodeName(e.target)}`);
+    }
+  }
+  return [...map.values()];
+}
+
+/** Agrega al diccionario lo nuevo de los diagramas sin pisar lo que el usuario ya escribió. */
+export function mergeDictionary(entries: DictEntry[], found: ReturnType<typeof collectDictionary>): { entries: DictEntry[]; added: number } {
+  const key = (t: DictEntryType, n: string) => `${t}:${normName(n)}`;
+  const foundMap = new Map(found.map((f) => [key(f.type, f.name), f]));
+  const seen = new Set<string>();
+  const result = entries.map((e) => {
+    const k = key(e.type, e.name);
+    seen.add(k);
+    const f = foundMap.get(k);
+    return e.fromDiagrams || f ? { ...e, where: f ? f.where : [] } : e;
+  });
+  let added = 0;
+  for (const f of found) {
+    if (seen.has(key(f.type, f.name))) continue;
+    result.push({ ...f, id: uid('dd'), composition: '', description: '' });
+    added++;
+  }
+  return { entries: result, added };
 }

@@ -10,6 +10,7 @@ import {
   type Diagram,
   type EdgeData,
   type EdgeKind,
+  type Folder,
   type NodeData,
   type Notation,
   type Routing,
@@ -17,6 +18,7 @@ import {
 
 type Props = {
   diagram: Diagram;
+  folders: Folder[];
   onDiagramChange: (patch: Partial<Diagram>) => void;
   nodes: DNode[];
   edges: DEdge[];
@@ -27,6 +29,7 @@ type Props = {
   reverseEdge: (id: string) => void;
   deleteSelection: () => void;
   nodeName: (id: string) => string;
+  fromStore: (id: string) => boolean;
 };
 
 const RULES: Record<Diagram['type'], string[]> = {
@@ -51,6 +54,7 @@ const RULES: Record<Diagram['type'], string[]> = {
   dfd: [
     'Los flujos unen procesos, entidades externas y almacenes. Una entidad externa puede escribir o leer un almacén (datos demorados).',
     'No se permiten flujos almacén → almacén ni entidad externa → entidad externa.',
+    'Lo que sale de un almacén se llama igual que lo que entra: los flujos de salida toman ese nombre solos (se puede cambiar).',
     'Flujo estímulo (línea doble): dispara la ejecución de un proceso.',
     'Los procesos se numeran (1.0, 2.0… o 1.1, 1.2… al descomponer) y se nombran con verbo + objeto.',
     'Cada flujo lleva un nombre (sustantivo) que describe los datos que transporta.',
@@ -190,8 +194,13 @@ export default function Inspector(p: Props) {
         <p className="muted small">{EDGE_KINDS[d.kind].help}</p>
         {d.kind !== 'noteAnchor' && (
           <Field label={d.kind === 'dataFlow' || d.kind === 'biFlow' || d.kind === 'stimulusFlow' ? 'Nombre del flujo (datos)' : 'Nombre / etiqueta'}>
-            <input value={d.label ?? ''} onChange={(ev) => set({ label: ev.target.value })} />
+            <input value={d.label ?? ''} onChange={(ev) => set({ label: ev.target.value, ...(p.fromStore(e.source) ? { syncName: false } : {}) })} />
           </Field>
+        )}
+        {p.fromStore(e.source) && (
+          <label className="check">
+            <input type="checkbox" checked={d.syncName !== false} onChange={(ev) => set({ syncName: ev.target.checked })} /> Mismo nombre que el flujo que entra al almacén
+          </label>
         )}
         {ends && (
           <div className="row2">
@@ -261,6 +270,16 @@ export default function Inspector(p: Props) {
       </Field>
       <Field label="Tipo">
         <input value={typeDef.label} disabled />
+      </Field>
+      <Field label="Carpeta">
+        <select value={diagram.folderId ?? ''} onChange={(e) => p.onDiagramChange({ folderId: e.target.value || null })}>
+          <option value="">Sin carpeta</option>
+          {p.folders.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
       </Field>
       {typeDef.notations.length > 1 && (
         <Field label="Notación">

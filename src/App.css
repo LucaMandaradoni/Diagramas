@@ -217,3 +217,49 @@ button.small { padding: 1px 8px; font-size: 12px; }
 
 /* Etiquetas y punto de curvatura por encima de las líneas (incluida la seleccionada) */
 .react-flow__viewport-portal { z-index: 2000; pointer-events: none; }
+
+/* ---------- carpetas ---------- */
+.menu-wrap { position: relative; }
+.full { width: 100%; }
+.menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #2c3a4b; border: 1px solid #3c4d62; border-radius: 8px; padding: 4px; z-index: 20; display: flex; flex-direction: column; box-shadow: 0 8px 24px #0006; }
+.sidebar .menu button { border: none; background: transparent; text-align: left; }
+.sidebar .menu button:hover { background: #3a4b60; }
+.folder { border-radius: 8px; margin-bottom: 4px; }
+.folder.drop { background: #0b6bcb33; box-shadow: inset 0 0 0 1px #6cb4ff; }
+.folder.unfiled { min-height: 24px; }
+.folder-head { display: flex; align-items: center; gap: 6px; padding: 6px 6px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.folder-head:hover { background: #2a3746; }
+.folder-head.plain { cursor: default; color: #9fb0c3; font-size: 12px; font-weight: 600; padding-top: 10px; }
+.folder-head.plain:hover { background: none; }
+.caret { width: 10px; color: #9fb0c3; }
+.folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-count { font-size: 11px; color: #9fb0c3; }
+.folder-actions { display: none; gap: 2px; }
+.folder-head:hover .folder-actions, .folder-actions:has(.danger) { display: flex; }
+.sidebar .icon, .dict .icon { width: 22px; height: 22px; padding: 0; border: none; background: transparent; color: inherit; font-size: 15px; line-height: 1; }
+.sidebar .icon:hover { background: #3a4b60; }
+.folder-body { padding-left: 12px; }
+.folder-rename { flex: 1; min-width: 0; background: #111821; color: #e6ebf1; border: 1px solid #6cb4ff; border-radius: 4px; padding: 2px 4px; font-size: 13px; }
+.doc-icon { color: #6cb4ff; margin-right: 6px; font-size: 11px; }
+.doc .doc-type { padding-left: 17px; }
+
+/* ---------- diccionario de datos ---------- */
+.dict .toolbar input.search, .dict .toolbar select { border: 1px solid var(--input-border); border-radius: 6px; padding: 5px 8px; background: var(--input); color: var(--text); }
+.dict-main { flex: 1; overflow: auto; padding: 14px 16px; background: var(--canvas); }
+.dict-msg { background: var(--accent-soft); color: var(--text); border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; }
+.dict-msg.warn { background: var(--danger-soft); }
+.dict-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dict-table th { text-align: left; font-size: 12px; color: var(--soft); font-weight: 600; padding: 6px 6px; border-bottom: 2px solid var(--border); position: sticky; top: -14px; background: var(--canvas); z-index: 1; }
+.dict-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.dict-table textarea { field-sizing: content; min-height: 30px; max-height: 160px; }
+.dict-table input, .dict-table select, .dict-table textarea { width: 100%; border: 1px solid transparent; border-radius: 4px; padding: 5px 6px; background: transparent; color: var(--text); font-size: 13px; resize: vertical; }
+.dict-table input:hover, .dict-table select:hover, .dict-table textarea:hover { border-color: var(--input-border); }
+.dict-table input:focus, .dict-table select:focus, .dict-table textarea:focus { border-color: var(--accent); background: var(--input); outline: none; }
+.dict-table td.where { font-size: 11.5px; color: var(--muted); padding-top: 8px; }
+.dict-table tr.stale td { opacity: .5; }
+.dict-table .icon { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.symbols { font-size: 12px; border-collapse: collapse; }
+.symbols td { padding: 3px 8px 3px 0; color: var(--soft); }
+.symbols td.mono { color: var(--text); font-weight: 600; }
+.example { background: var(--input); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text); }

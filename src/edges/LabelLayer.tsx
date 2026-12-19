@@ -59,7 +59,7 @@ export default function LabelLayer() {
 
   const commit = () => {
     if (!editing) return;
-    rf.updateEdgeData(editing.edgeId, { [FIELD[editing.part]]: editing.value });
+    rf.updateEdgeData(editing.edgeId, editing.part === 'label' ? { label: editing.value, syncName: false } : { [FIELD[editing.part]]: editing.value });
     setEditing(null);
   };
 

@@ -15,6 +15,12 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 
 La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas (sí permite entidad externa ↔ almacén, para los datos demorados), y en casos de uso no deja usar «include» entre un actor y un caso de uso.
 
+## Carpetas y diccionario de datos
+
+- Las **carpetas de proyecto** agrupan los diagramas de un mismo sistema. Se crean con *Nuevo → Carpeta de proyecto*, se renombran con doble clic y los diagramas se mueven arrastrándolos a la carpeta.
+- El **diccionario de datos** (*Nuevo → Diccionario de datos*) se arma solo con los flujos de datos con nombre y los almacenes (demoras) de los DFD y diagramas de contexto de su carpeta. Cada entrada tiene tipo, composición (`= a + b + {c} + (d) + [e | f]`, `@` clave, `* comentario *`), descripción y dónde aparece. «Actualizar desde los DFD» agrega lo nuevo sin borrar lo ya escrito, y se puede exportar a CSV.
+- En un DFD, los flujos que salen de un almacén toman el nombre del flujo que entra. Si les escribís otro nombre, conservan el tuyo.
+
 ## Funciones
 
 - Paleta: clic para agregar, o arrastrar al lienzo.

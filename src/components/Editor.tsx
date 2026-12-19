@@ -37,6 +37,7 @@ import {
   type DNode,
   type Diagram,
   type EdgeKind,
+  type Folder,
   type NodeData,
   type NodeKind,
 } from '../model';
@@ -90,6 +91,7 @@ type Props = {
   diagram: Diagram;
   onChange: (d: Diagram) => void;
   theme: 'light' | 'dark';
+  folders: Folder[];
 };
 
 export default function Editor(props: Props) {
@@ -100,7 +102,7 @@ export default function Editor(props: Props) {
   );
 }
 
-function EditorInner({ diagram, onChange, theme }: Props) {
+function EditorInner({ diagram, onChange, theme, folders }: Props) {
   const { type, notation } = diagram;
   const [nodes, setNodes, onNodesChange] = useNodesState<DNode>(diagram.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<DEdge>(diagram.edges);
@@ -193,6 +195,29 @@ function EditorInner({ diagram, onChange, theme }: Props) {
     past.current.push(last.current);
     restore(next);
   }, [restore]);
+
+  /* ---------------- Nombres de flujos que salen de un almacén ---------------- */
+  // En un DFD, lo que sale de un almacén se llama igual que lo que entra. Los flujos de salida
+  // copian el nombre del flujo de entrada mientras el usuario no les ponga otro (syncName: false).
+  useEffect(() => {
+    if (type !== 'dfd' && type !== 'context') return;
+    const stores = new Set(nodes.filter((n) => n.data.kind === 'store').map((n) => n.id));
+    if (!stores.size) return;
+    const incoming = new Map<string, string>();
+    for (const e of edges) {
+      const name = e.data?.label?.trim();
+      if (stores.has(e.target) && name && !incoming.has(e.target)) incoming.set(e.target, name);
+    }
+    const fixes = edges.filter((e) => {
+      if (!stores.has(e.source) || e.data?.syncName === false) return false;
+      const name = incoming.get(e.source);
+      return !!name && e.data?.label !== name;
+    });
+    if (fixes.length) {
+      const ids = new Set(fixes.map((e) => e.id));
+      setEdges((es) => es.map((e) => (ids.has(e.id) ? { ...e, data: { ...e.data!, label: incoming.get(e.source)! } } : e)));
+    }
+  }, [type, nodes, edges, setEdges]);
 
   /* ---------------- Alta de elementos ---------------- */
   const addNode = useCallback(
@@ -582,6 +607,7 @@ function EditorInner({ diagram, onChange, theme }: Props) {
           </div>
           <Inspector
             diagram={diagram}
+            folders={folders}
             onDiagramChange={(patch) => onChange({ ...latest.current.diagram, ...snapshot(rf.getNodes(), rf.getEdges()), ...patch, updatedAt: Date.now() })}
             nodes={selNodes}
             edges={selEdges}
@@ -592,6 +618,7 @@ function EditorInner({ diagram, onChange, theme }: Props) {
             reverseEdge={reverseEdge}
             deleteSelection={deleteSelection}
             nodeName={(id) => rf.getNode(id)?.data.label ?? '?'}
+            fromStore={(id) => (type === 'dfd' || type === 'context') && rf.getNode(id)?.data.kind === 'store'}
           />
         </div>
       </div>

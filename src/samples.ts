@@ -99,7 +99,7 @@ export function sampleDiagrams(): Diagram[] {
         ['cli', 'p1', 'dataFlow', { label: 'pedido' }],
         ['p1', 'd1', 'dataFlow', { label: 'pedido válido' }],
         ['d2', 'p1', 'dataFlow', { label: 'precio' }],
-        ['d1', 'p2', 'dataFlow', { label: 'datos del pedido' }],
+        ['d1', 'p2', 'dataFlow', { label: 'pedido válido' }],
         ['p2', 'cli', 'dataFlow', { label: 'factura' }],
       ],
     ),
