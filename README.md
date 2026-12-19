@@ -18,11 +18,11 @@ La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD n
 ## Funciones
 
 - Paleta: clic para agregar, o arrastrar al lienzo.
-- Para conectar, arrastrá desde un punto azul y soltá sobre cualquier parte del otro elemento.
+- Para sacar una flecha, arrastrá desde el borde de un elemento (se resalta al pasar el mouse) y soltá sobre cualquier parte del otro. Arrastrando desde el centro, el elemento se mueve junto con sus flechas.
 - Doble clic sobre cualquier texto para editarlo en el lugar. También se edita desde el panel de propiedades.
 - Las relaciones paralelas entre los mismos elementos se separan solas. También hay relaciones reflexivas.
 - Trazado recto, ortogonal o curvo para cada relación. Al seleccionar una relación aparece un punto que se arrastra para curvarla o quebrarla (doble clic lo resetea).
-- Las etiquetas de las relaciones se acomodan solas para no superponerse, y también se pueden arrastrar o editar con doble clic.
+- Las etiquetas de las relaciones se acomodan solas para no superponerse y se editan con doble clic.
 - Tema claro y oscuro.
 - Al mover el límite del sistema se mueven los casos de uso que tiene adentro.
 - Deshacer y rehacer (Ctrl+Z / Ctrl+Y), copiar, pegar y duplicar (Ctrl+C / Ctrl+V / Ctrl+D), selección múltiple con Shift.

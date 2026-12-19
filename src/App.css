@@ -142,10 +142,17 @@ button.small { padding: 1px 8px; font-size: 12px; }
 .react-flow__node { font-size: 13px; color: var(--ink); }
 .react-flow__node.selectable:focus-visible { outline: none; }
 
-.h.react-flow__handle { z-index: 4; width: 10px; height: 10px; background: #0b6bcb; border: 1.5px solid #fff; opacity: 0; transition: opacity .12s; }
-.react-flow__node:hover .h.react-flow__handle,
-.react-flow__node.selected .h.react-flow__handle,
-.react-flow.connecting .h.react-flow__handle { opacity: 1; }
+/* Bordes de conexión: arrastrar desde el borde saca una flecha; desde el centro, mueve el objeto */
+.h.react-flow__handle { z-index: 4; opacity: 1; background: transparent; border: none; border-radius: 0; transform: none; min-width: 0; min-height: 0; cursor: crosshair; transition: background-color .12s; }
+.h.react-flow__handle-top { left: 0; right: 0; top: -7px; width: auto; height: 14px; }
+.h.react-flow__handle-bottom { left: 0; right: 0; bottom: -7px; top: auto; width: auto; height: 14px; }
+.h.react-flow__handle-left { top: 0; bottom: 0; left: -7px; width: 14px; height: auto; }
+.h.react-flow__handle-right { top: 0; bottom: 0; right: -7px; left: auto; width: 14px; height: auto; }
+.react-flow__node:hover .h.react-flow__handle { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.react-flow__node .h.react-flow__handle:hover,
+.react-flow.connecting .react-flow__node:hover .h.react-flow__handle { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.react-flow__resize-control.line { display: none; }
+.react-flow__resize-control.handle { z-index: 6; }
 .resize-handle { width: 8px !important; height: 8px !important; border-radius: 2px; }
 
 .placeholder { color: var(--muted); font-style: italic; }
@@ -190,12 +197,11 @@ button.small { padding: 1px 8px; font-size: 12px; }
 .boundary .react-flow__resize-control { pointer-events: all; }
 
 /* etiquetas de relaciones */
-.edge-label { position: absolute; left: 0; top: 0; pointer-events: all; cursor: grab; font-size: 12px; white-space: nowrap; color: var(--ink); padding: 0 3px; border-radius: 3px; user-select: none; }
+.edge-label { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: all; cursor: default; font-size: 12px; white-space: nowrap; color: var(--ink); padding: 0 3px; border-radius: 3px; user-select: none; }
 .edge-label.main { background: var(--canvas); }
-.edge-label:hover { outline: 1px dashed var(--accent); }
 .edge-label.selected { color: var(--accent); }
 .label-edit { width: auto; min-width: 40px; font-size: 12px; }
-.bend-handle { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid var(--canvas); box-shadow: 0 0 0 1px var(--accent); cursor: move; pointer-events: all; z-index: 5; }
+.bend-handle { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid var(--canvas); box-shadow: 0 0 0 1px var(--accent); cursor: move; pointer-events: all; z-index: 10; }
 .react-flow__edge.selected .react-flow__edge-interaction { stroke: color-mix(in srgb, var(--accent) 14%, transparent); }
 
 /* íconos de la paleta: colores según el tema */
@@ -208,3 +214,6 @@ button.small { padding: 1px 8px; font-size: 12px; }
 .palette-item { background: var(--input); }
 
 .theme-toggle { margin: 0 12px 10px; }
+
+/* Etiquetas y punto de curvatura por encima de las líneas (incluida la seleccionada) */
+.react-flow__viewport-portal { z-index: 2000; pointer-events: none; }

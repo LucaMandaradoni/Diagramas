@@ -240,10 +240,9 @@ export default function Inspector(p: Props) {
             <option value="curved">Curvo</option>
           </select>
         </Field>
-        <p className="muted small">Seleccioná la relación y arrastrá el punto azul para curvarla o quebrarla. Las etiquetas también se pueden arrastrar.</p>
+        <p className="muted small">Arrastrá el punto azul de la relación para curvarla o quebrarla. Doble clic sobre un nombre para editarlo.</p>
         <div className="buttons">
           {d.bend && <button onClick={() => set({ bend: undefined })}>Quitar curvatura manual</button>}
-          {d.labelOffsets && Object.keys(d.labelOffsets).length > 0 && <button onClick={() => set({ labelOffsets: undefined })}>Reubicar etiquetas</button>}
           <button onClick={() => p.reverseEdge(e.id)}>⇄ Invertir sentido</button>
           <button className="danger" onClick={p.deleteSelection}>
             Eliminar
@@ -288,7 +287,8 @@ export default function Inspector(p: Props) {
         <li>Ctrl+Z / Ctrl+Y: deshacer / rehacer.</li>
         <li>Ctrl+C, Ctrl+V, Ctrl+D: copiar, pegar, duplicar.</li>
         <li>Supr o Retroceso: eliminar.</li>
-        <li>Seleccioná una relación y arrastrá su punto azul para curvarla. Arrastrá una etiqueta para moverla.</li>
+        <li>Seleccioná una relación y arrastrá su punto azul para curvarla. Doble clic sobre su nombre para editarlo.</li>
+        <li>Arrastrá desde el borde de un elemento para sacar una flecha; desde el centro, para moverlo.</li>
       </ul>
     </aside>
   );

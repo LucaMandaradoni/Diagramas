@@ -531,7 +531,7 @@ function EditorInner({ diagram, onChange, theme }: Props) {
           <button onClick={() => exportImage('png')}>🖼 Exportar PNG</button>
           <button onClick={() => exportImage('svg')}>Exportar SVG</button>
           <span className="spacer" />
-          <span className="hint">Doble clic: editar texto · Arrastrá desde un punto azul hasta otro elemento para conectar · Supr: borrar</span>
+          <span className="hint">Borde de un elemento: sacar flecha · Centro: mover · Doble clic: editar texto · Supr: borrar</span>
         </div>
         <div className="workspace">
           <Palette type={type} notation={notation} edgeKinds={kinds} edgeKind={edgeKind} onEdgeKind={setEdgeKind} onAdd={(k, d) => addNode(k, d)} />

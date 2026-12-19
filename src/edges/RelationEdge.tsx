@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
-import { EdgeLabelRenderer, useEdges, useInternalNode, useReactFlow, type EdgeProps, type InternalNode } from '@xyflow/react';
+import { ViewportPortal, useEdges, useInternalNode, useReactFlow, type EdgeProps, type InternalNode } from '@xyflow/react';
 import { CROW_DECO, EDGE_KINDS, geomOf, type DEdge, type Deco, type NodeData, type Notation } from '../model';
 import { bendOrigin, endLabelPos, norm, route, selfLoop, type Box, type EndPoint, type Routed } from '../geometry';
 import { labelStore, type LabelInfo } from '../labels';
@@ -120,19 +120,18 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
   const infos: LabelInfo[] = [];
   if (r && data) {
     const along = norm({ x: r.target.p.x - r.source.p.x, y: r.target.p.y - r.source.p.y });
-    const off = data.labelOffsets ?? {};
     const label = data.label?.trim();
     const sl = data.sourceLabel?.trim();
     const tl = data.targetLabel?.trim();
     const sel = !!selected;
-    if (label) infos.push({ edgeId: id, part: 'label', text: label, base: r.label, normal: r.normal, along, offset: off.label, selected: sel, main: true });
+    if (label) infos.push({ edgeId: id, part: 'label', text: label, base: r.label, normal: r.normal, along, selected: sel, main: true });
     if (sl) {
       const out = { x: -r.source.dir.x, y: -r.source.dir.y };
-      infos.push({ edgeId: id, part: 'source', text: sl, base: endLabelPos(r.source, 1), normal: { x: -out.y, y: out.x }, along: out, offset: off.source, selected: sel, main: false });
+      infos.push({ edgeId: id, part: 'source', text: sl, base: endLabelPos(r.source, 1), normal: { x: -out.y, y: out.x }, along: out, selected: sel, main: false });
     }
     if (tl) {
       const out = { x: -r.target.dir.x, y: -r.target.dir.y };
-      infos.push({ edgeId: id, part: 'target', text: tl, base: endLabelPos(r.target, -1), normal: { x: out.y, y: -out.x }, along: out, offset: off.target, selected: sel, main: false });
+      infos.push({ edgeId: id, part: 'target', text: tl, base: endLabelPos(r.target, -1), normal: { x: out.y, y: -out.x }, along: out, selected: sel, main: false });
     }
   }
   const infoKey = JSON.stringify(infos);
@@ -187,7 +186,7 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
       <Decoration deco={start} end={r.source} />
       <Decoration deco={end} end={r.target} />
       {selected && r.handle && (
-        <EdgeLabelRenderer>
+        <ViewportPortal>
           <div
             className="bend-handle nodrag nopan"
             style={{ transform: `translate(-50%, -50%) translate(${r.handle.x}px, ${r.handle.y}px)` }}
@@ -200,7 +199,7 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
             }}
             title="Arrastrá para curvar o quebrar la línea · Doble clic para volver a la forma automática"
           />
-        </EdgeLabelRenderer>
+        </ViewportPortal>
       )}
     </>
   );
