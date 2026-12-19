@@ -1,0 +1,51 @@
+# Diagramador
+
+Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancladas a los elementos**: al mover un elemento, las flechas se recalculan y siempre tocan el borde real de la figura (rectángulo, elipse o rombo).
+
+## Diagramas y notaciones
+
+| Diagrama | Notación | Elementos | Relaciones |
+|---|---|---|---|
+| Clases | UML 2.5 | clase, clase abstracta, interfaz, enumeración, nota | asociación, asociación dirigida, agregación, composición, herencia, realización, dependencia, anclaje de nota |
+| Casos de uso | UML 2.5 | actor, caso de uso, límite del sistema, nota | asociación, «include», «extend», generalización |
+| Contexto | Yourdon/DeMarco o Gane & Sarson | sistema (proceso 0), entidad externa | flujo de datos |
+| DFD | Yourdon/DeMarco o Gane & Sarson | proceso, entidad externa, almacén de datos | flujo de datos |
+| DER | Chen | entidad, entidad débil, relación, relación identificadora, atributo (simple, clave, clave parcial, multivaluado, derivado) | conexión con cardinalidad y participación total (línea doble) |
+| DER | Pata de gallo (Martin / IE) | entidad con columnas PK / FK | relación con cardinalidad en cada extremo, identificadora o no |
+
+La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas, y en casos de uso no deja usar «include» entre un actor y un caso de uso.
+
+## Funciones
+
+- Paleta: clic para agregar, o arrastrar al lienzo.
+- Para conectar, arrastrá desde un punto azul y soltá sobre cualquier parte del otro elemento.
+- Doble clic sobre cualquier texto para editarlo en el lugar. También se edita desde el panel de propiedades.
+- Las relaciones paralelas entre los mismos elementos se separan solas. También hay relaciones reflexivas.
+- Trazado recto, ortogonal o curvo para cada relación.
+- Al mover el límite del sistema se mueven los casos de uso que tiene adentro.
+- Deshacer y rehacer (Ctrl+Z / Ctrl+Y), copiar, pegar y duplicar (Ctrl+C / Ctrl+V / Ctrl+D), selección múltiple con Shift.
+- Guardado automático en el navegador, con varios diagramas.
+- Guardar y abrir archivos `.diagrama.json`, que se pueden versionar con Git.
+- Exportar a PNG y SVG.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # genera dist/
+```
+
+Stack: TypeScript, React, Vite y [React Flow](https://reactflow.dev) (`@xyflow/react`).
+
+Estructura:
+
+- `src/model.ts`: tipos de diagrama, elementos, relaciones y reglas de validación.
+- `src/geometry.ts`: cálculo de las flechas flotantes (intersección con el contorno, trazados, relaciones paralelas).
+- `src/nodes/`: dibujo de cada elemento.
+- `src/edges/RelationEdge.tsx`: dibujo de las relaciones y sus terminaciones (flechas, triángulos, rombos, pata de gallo).
+- `src/components/`: editor, paleta y panel de propiedades.
+
+## Publicación
+
+Con cada push a `main`, el workflow `.github/workflows/pages.yml` publica la app en GitHub Pages. Para que funcione, activá Pages en *Settings → Pages → Source: GitHub Actions*. En repositorios privados, Pages requiere un plan pago de GitHub.

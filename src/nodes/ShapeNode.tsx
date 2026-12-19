@@ -1,0 +1,174 @@
+import { memo } from 'react';
+import type { NodeProps } from '@xyflow/react';
+import { NODE_KINDS, type DNode } from '../model';
+import { useDiagram } from '../context';
+import { EditableText, Handles, Resizer } from './common';
+
+const S = { stroke: '#1f2328', strokeWidth: 1.5, fill: '#fff' } as const;
+
+function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
+  const { notation } = useDiagram();
+  const def = NODE_KINDS[data.kind];
+  const w = width ?? def.size?.width ?? 120;
+  const h = height ?? def.size?.height ?? 60;
+  const gane = notation === 'gane';
+
+  let shape: React.ReactNode = null;
+  let labelBox: React.CSSProperties = { inset: 0 };
+  let labelStyle: React.CSSProperties = {};
+  let extra: React.ReactNode = null;
+
+  switch (data.kind) {
+    case 'note': {
+      const f = 14;
+      shape = (
+        <>
+          <path d={`M0.75 0.75 H${w - f} L${w - 0.75} ${f} V${h - 0.75} H0.75 Z`} {...S} fill="#fffbe6" />
+          <path d={`M${w - f} 0.75 V${f} H${w - 0.75}`} {...S} fill="none" />
+        </>
+      );
+      labelBox = { inset: '6px 18px 6px 8px', justifyContent: 'flex-start', alignItems: 'flex-start' };
+      labelStyle = { textAlign: 'left', fontSize: 12 };
+      break;
+    }
+    case 'actor': {
+      const fh = h - 24; // alto de la figura
+      const cx = w / 2;
+      const r = Math.min(fh * 0.13, w * 0.18);
+      const neck = 2 + r * 2;
+      const hip = fh * 0.62;
+      const arms = fh * 0.36;
+      const spread = Math.min(w * 0.32, fh * 0.28);
+      shape = (
+        <g {...S} fill="none">
+          <circle cx={cx} cy={r + 1} r={r} fill="#fff" />
+          <line x1={cx} y1={neck} x2={cx} y2={hip} />
+          <line x1={cx - spread} y1={arms} x2={cx + spread} y2={arms} />
+          <line x1={cx} y1={hip} x2={cx - spread} y2={fh - 1} />
+          <line x1={cx} y1={hip} x2={cx + spread} y2={fh - 1} />
+        </g>
+      );
+      labelBox = { left: -30, right: -30, top: fh, height: 24 };
+      labelStyle = { whiteSpace: 'nowrap' };
+      break;
+    }
+    case 'usecase':
+    case 'attribute': {
+      const v = data.variant ?? 'normal';
+      shape = (
+        <>
+          <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 1} ry={h / 2 - 1} {...S} strokeDasharray={data.kind === 'attribute' && v === 'derived' ? '5 4' : undefined} />
+          {data.kind === 'attribute' && v === 'multivalued' && <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 5} ry={h / 2 - 5} {...S} fill="none" />}
+        </>
+      );
+      labelBox = { inset: `0 ${w * 0.12}px` };
+      if (data.kind === 'attribute') {
+        if (v === 'key') labelStyle = { textDecoration: 'underline' };
+        if (v === 'partialKey') labelStyle = { textDecoration: 'underline dashed' };
+      }
+      break;
+    }
+    case 'process': {
+      if (gane) {
+        shape = (
+          <>
+            <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={10} {...S} />
+            <line x1={0.75} y1={26} x2={w - 0.75} y2={26} {...S} />
+          </>
+        );
+        extra = (
+          <div className="shape-number" style={{ top: 0, height: 26 }}>
+            <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="n.º" />
+          </div>
+        );
+        labelBox = { top: 26, left: 6, right: 6, bottom: 4 };
+      } else {
+        shape = <ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 1} ry={h / 2 - 1} {...S} />;
+        extra = (
+          <div className="shape-number" style={{ top: h * 0.12, height: 20 }}>
+            <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="n.º" />
+          </div>
+        );
+        labelBox = { top: h * 0.12 + 20, left: w * 0.14, right: w * 0.14, bottom: h * 0.18 };
+      }
+      break;
+    }
+    case 'external': {
+      shape = gane ? (
+        <>
+          <rect x={5} y={5} width={w - 5} height={h - 5} fill="#9aa4ae" stroke="none" />
+          <rect x={0.75} y={0.75} width={w - 6} height={h - 6} {...S} />
+        </>
+      ) : (
+        <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} {...S} />
+      );
+      labelBox = gane ? { left: 0, top: 0, right: 5, bottom: 5 } : { inset: 0 };
+      labelStyle = { fontWeight: 600 };
+      break;
+    }
+    case 'store': {
+      if (gane) {
+        shape = (
+          <>
+            <rect x={0} y={0} width={w} height={h} fill="#fff" stroke="none" />
+            <path d={`M${w} 0.75 H0.75 V${h - 0.75} H${w}`} {...S} fill="none" />
+            <line x1={40} y1={0.75} x2={40} y2={h - 0.75} {...S} />
+          </>
+        );
+        extra = (
+          <div className="shape-number" style={{ left: 0, width: 40, top: 0, bottom: 0 }}>
+            <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="D?" />
+          </div>
+        );
+        labelBox = { left: 44, right: 4, top: 0, bottom: 0 };
+      } else {
+        shape = (
+          <>
+            <rect x={0} y={0} width={w} height={h} fill="#fff" stroke="none" />
+            <line x1={0} y1={0.75} x2={w} y2={0.75} {...S} />
+            <line x1={0} y1={h - 0.75} x2={w} y2={h - 0.75} {...S} />
+          </>
+        );
+      }
+      break;
+    }
+    case 'entity':
+    case 'weakEntity':
+      shape = (
+        <>
+          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} {...S} />
+          {data.kind === 'weakEntity' && <rect x={5} y={5} width={w - 10} height={h - 10} {...S} fill="none" />}
+        </>
+      );
+      labelStyle = { fontWeight: 600 };
+      break;
+    case 'relationship':
+    case 'identifyingRelationship': {
+      const pts = (k: number) => `${w / 2},${k} ${w - k},${h / 2} ${w / 2},${h - k} ${k},${h / 2}`;
+      shape = (
+        <>
+          <polygon points={pts(1)} {...S} />
+          {data.kind === 'identifyingRelationship' && <polygon points={pts(8)} {...S} fill="none" />}
+        </>
+      );
+      labelBox = { inset: `${h * 0.2}px ${w * 0.2}px` };
+      break;
+    }
+  }
+
+  return (
+    <div className={`shape-node kind-${data.kind} ${selected ? 'selected' : ''}`} style={{ width: w, height: h }}>
+      <Resizer selected={!!selected} minWidth={data.kind === 'actor' ? 40 : 50} minHeight={data.kind === 'actor' ? 60 : 30} />
+      <Handles />
+      <svg className="shape-svg" width={w} height={h} overflow="visible">
+        {shape}
+      </svg>
+      {extra}
+      <div className="shape-label" style={labelBox}>
+        <EditableText nodeId={id} field="label" value={data.label} style={labelStyle} />
+      </div>
+    </div>
+  );
+}
+
+export default memo(ShapeNode);

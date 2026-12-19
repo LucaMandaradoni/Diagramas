@@ -1,0 +1,633 @@
+import type { Edge, Node, Viewport } from '@xyflow/react';
+
+/* ------------------------------------------------------------------ */
+/* Tipos de diagrama y notaciones                                      */
+/* ------------------------------------------------------------------ */
+
+export type DiagramType = 'class' | 'usecase' | 'context' | 'dfd' | 'er';
+export type Notation = 'yourdon' | 'gane' | 'chen' | 'crowsfoot' | 'uml';
+
+export const DIAGRAM_TYPES: { id: DiagramType; label: string; notations: { id: Notation; label: string }[] }[] = [
+  { id: 'class', label: 'Diagrama de clases (UML)', notations: [{ id: 'uml', label: 'UML 2.5' }] },
+  { id: 'usecase', label: 'Casos de uso (UML)', notations: [{ id: 'uml', label: 'UML 2.5' }] },
+  {
+    id: 'context',
+    label: 'Diagrama de contexto',
+    notations: [
+      { id: 'yourdon', label: 'Yourdon / DeMarco' },
+      { id: 'gane', label: 'Gane & Sarson' },
+    ],
+  },
+  {
+    id: 'dfd',
+    label: 'Diagrama de flujo de datos (DFD)',
+    notations: [
+      { id: 'yourdon', label: 'Yourdon / DeMarco' },
+      { id: 'gane', label: 'Gane & Sarson' },
+    ],
+  },
+  {
+    id: 'er',
+    label: 'Diagrama entidad-relación (DER)',
+    notations: [
+      { id: 'chen', label: 'Chen' },
+      { id: 'crowsfoot', label: 'Pata de gallo (Martin / IE)' },
+    ],
+  },
+];
+
+export const diagramTypeLabel = (t: DiagramType) => DIAGRAM_TYPES.find((d) => d.id === t)?.label ?? t;
+
+/* ------------------------------------------------------------------ */
+/* Nodos                                                               */
+/* ------------------------------------------------------------------ */
+
+export type NodeKind =
+  | 'class'
+  | 'interface'
+  | 'enum'
+  | 'note'
+  | 'actor'
+  | 'usecase'
+  | 'boundary'
+  | 'process'
+  | 'external'
+  | 'store'
+  | 'entity'
+  | 'weakEntity'
+  | 'relationship'
+  | 'identifyingRelationship'
+  | 'attribute'
+  | 'table';
+
+export type AttributeVariant = 'normal' | 'key' | 'partialKey' | 'multivalued' | 'derived';
+
+export type NodeData = {
+  kind: NodeKind;
+  label: string;
+  /** Estereotipo UML (sin «»). */
+  stereotype?: string;
+  abstract?: boolean;
+  /** Atributos (una línea por atributo) o columnas de una tabla. */
+  attributes?: string;
+  /** Operaciones (una línea por operación) o literales de un enum. */
+  methods?: string;
+  /** Número de proceso (DFD) o identificador de almacén (D1). */
+  number?: string;
+  /** Variante de atributo en notación Chen. */
+  variant?: AttributeVariant;
+  [key: string]: unknown;
+};
+
+export type DNode = Node<NodeData>;
+
+export type ShapeGeom = 'rect' | 'ellipse' | 'diamond';
+
+export type NodeKindDef = {
+  kind: NodeKind;
+  label: string;
+  /** Tamaño inicial. Si es null, el nodo se ajusta a su contenido. */
+  size: { width: number; height: number } | null;
+  geom: ShapeGeom | ((notation: Notation) => ShapeGeom);
+  resizable: boolean;
+  defaults: Partial<NodeData>;
+  help: string;
+};
+
+export const NODE_KINDS: Record<NodeKind, NodeKindDef> = {
+  class: {
+    kind: 'class',
+    label: 'Clase',
+    size: null,
+    geom: 'rect',
+    resizable: false,
+    defaults: { label: 'Clase', attributes: '- id: int', methods: '+ operacion(): void' },
+    help: 'Clase con nombre, atributos y operaciones.',
+  },
+  interface: {
+    kind: 'interface',
+    label: 'Interfaz',
+    size: null,
+    geom: 'rect',
+    resizable: false,
+    defaults: { label: 'IInterfaz', stereotype: 'interface', attributes: '', methods: '+ operacion(): void' },
+    help: 'Interfaz con estereotipo «interface».',
+  },
+  enum: {
+    kind: 'enum',
+    label: 'Enumeración',
+    size: null,
+    geom: 'rect',
+    resizable: false,
+    defaults: { label: 'Estado', stereotype: 'enumeration', attributes: 'ACTIVO\nINACTIVO', methods: '' },
+    help: 'Enumeración con sus literales.',
+  },
+  note: {
+    kind: 'note',
+    label: 'Nota',
+    size: { width: 170, height: 70 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'Comentario' },
+    help: 'Comentario UML. Se ancla con una línea punteada.',
+  },
+  actor: {
+    kind: 'actor',
+    label: 'Actor',
+    size: { width: 80, height: 110 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'Actor' },
+    help: 'Rol que interactúa con el sistema.',
+  },
+  usecase: {
+    kind: 'usecase',
+    label: 'Caso de uso',
+    size: { width: 160, height: 70 },
+    geom: 'ellipse',
+    resizable: true,
+    defaults: { label: 'Caso de uso' },
+    help: 'Funcionalidad que el sistema ofrece a un actor.',
+  },
+  boundary: {
+    kind: 'boundary',
+    label: 'Límite del sistema',
+    size: { width: 360, height: 420 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'Sistema' },
+    help: 'Rectángulo que delimita el sistema. Al moverlo, se mueven los casos de uso que contiene.',
+  },
+  process: {
+    kind: 'process',
+    label: 'Proceso',
+    size: { width: 130, height: 130 },
+    geom: (n) => (n === 'gane' ? 'rect' : 'ellipse'),
+    resizable: true,
+    defaults: { label: 'Proceso', number: '1' },
+    help: 'Transforma flujos de entrada en flujos de salida.',
+  },
+  external: {
+    kind: 'external',
+    label: 'Entidad externa',
+    size: { width: 140, height: 70 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'Entidad externa' },
+    help: 'Origen o destino de datos fuera del sistema (terminador).',
+  },
+  store: {
+    kind: 'store',
+    label: 'Almacén de datos',
+    size: { width: 170, height: 50 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'Almacén', number: 'D1' },
+    help: 'Datos en reposo.',
+  },
+  entity: {
+    kind: 'entity',
+    label: 'Entidad',
+    size: { width: 130, height: 56 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'ENTIDAD' },
+    help: 'Entidad fuerte.',
+  },
+  weakEntity: {
+    kind: 'weakEntity',
+    label: 'Entidad débil',
+    size: { width: 130, height: 56 },
+    geom: 'rect',
+    resizable: true,
+    defaults: { label: 'ENTIDAD_DEBIL' },
+    help: 'Entidad que depende de otra para identificarse (doble rectángulo).',
+  },
+  relationship: {
+    kind: 'relationship',
+    label: 'Relación',
+    size: { width: 130, height: 76 },
+    geom: 'diamond',
+    resizable: true,
+    defaults: { label: 'relación' },
+    help: 'Relación entre entidades (rombo).',
+  },
+  identifyingRelationship: {
+    kind: 'identifyingRelationship',
+    label: 'Relación identificadora',
+    size: { width: 140, height: 80 },
+    geom: 'diamond',
+    resizable: true,
+    defaults: { label: 'identifica' },
+    help: 'Relación que identifica a una entidad débil (doble rombo).',
+  },
+  attribute: {
+    kind: 'attribute',
+    label: 'Atributo',
+    size: { width: 110, height: 46 },
+    geom: 'ellipse',
+    resizable: true,
+    defaults: { label: 'atributo', variant: 'normal' },
+    help: 'Atributo. Puede ser clave, multivaluado o derivado.',
+  },
+  table: {
+    kind: 'table',
+    label: 'Entidad (tabla)',
+    size: null,
+    geom: 'rect',
+    resizable: false,
+    defaults: { label: 'ENTIDAD', attributes: 'PK id: int\nnombre: varchar(80)' },
+    help: 'Entidad con sus atributos. Marcá las claves con PK / FK al principio.',
+  },
+};
+
+export const geomOf = (kind: NodeKind, notation: Notation): ShapeGeom => {
+  const g = NODE_KINDS[kind].geom;
+  return typeof g === 'function' ? g(notation) : g;
+};
+
+export type PaletteItem = { kind: NodeKind; label: string; defaults?: Partial<NodeData> };
+
+export function paletteFor(type: DiagramType, notation: Notation): PaletteItem[] {
+  switch (type) {
+    case 'class':
+      return [
+        { kind: 'class', label: 'Clase' },
+        { kind: 'class', label: 'Clase abstracta', defaults: { label: 'ClaseAbstracta', abstract: true } },
+        { kind: 'interface', label: 'Interfaz' },
+        { kind: 'enum', label: 'Enumeración' },
+        { kind: 'note', label: 'Nota' },
+      ];
+    case 'usecase':
+      return [
+        { kind: 'actor', label: 'Actor' },
+        { kind: 'usecase', label: 'Caso de uso' },
+        { kind: 'boundary', label: 'Límite del sistema' },
+        { kind: 'note', label: 'Nota' },
+      ];
+    case 'context':
+      return [
+        { kind: 'process', label: 'Sistema (proceso 0)', defaults: { label: 'Sistema', number: '0' } },
+        { kind: 'external', label: 'Entidad externa' },
+      ];
+    case 'dfd':
+      return [
+        { kind: 'process', label: 'Proceso' },
+        { kind: 'external', label: 'Entidad externa' },
+        { kind: 'store', label: 'Almacén de datos' },
+      ];
+    case 'er':
+      if (notation === 'crowsfoot') return [{ kind: 'table', label: 'Entidad (tabla)' }];
+      return [
+        { kind: 'entity', label: 'Entidad' },
+        { kind: 'weakEntity', label: 'Entidad débil' },
+        { kind: 'relationship', label: 'Relación' },
+        { kind: 'identifyingRelationship', label: 'Relación identificadora' },
+        { kind: 'attribute', label: 'Atributo' },
+        { kind: 'attribute', label: 'Atributo clave', defaults: { label: 'id', variant: 'key' } },
+        { kind: 'attribute', label: 'Atributo multivaluado', defaults: { label: 'telefonos', variant: 'multivalued' } },
+        { kind: 'attribute', label: 'Atributo derivado', defaults: { label: 'edad', variant: 'derived' } },
+      ];
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Relaciones (aristas)                                                */
+/* ------------------------------------------------------------------ */
+
+export type EdgeKind =
+  | 'association'
+  | 'directedAssociation'
+  | 'aggregation'
+  | 'composition'
+  | 'generalization'
+  | 'realization'
+  | 'dependency'
+  | 'noteAnchor'
+  | 'ucAssociation'
+  | 'include'
+  | 'extend'
+  | 'ucGeneralization'
+  | 'dataFlow'
+  | 'biFlow'
+  | 'erLine'
+  | 'crowRel';
+
+export type Deco =
+  | 'none'
+  | 'openArrow'
+  | 'filledArrow'
+  | 'hollowTriangle'
+  | 'hollowDiamond'
+  | 'filledDiamond'
+  | 'cfOne'
+  | 'cfZeroOrOne'
+  | 'cfMany'
+  | 'cfOneOrMany'
+  | 'cfZeroOrMany';
+
+export type Routing = 'straight' | 'orthogonal' | 'curved';
+
+export type CrowCard = 'one' | 'zeroOrOne' | 'many' | 'oneOrMany' | 'zeroOrMany';
+
+export const CROW_CARDS: { id: CrowCard; label: string }[] = [
+  { id: 'one', label: 'Uno y solo uno ( || )' },
+  { id: 'zeroOrOne', label: 'Cero o uno ( o| )' },
+  { id: 'oneOrMany', label: 'Uno o muchos ( |< )' },
+  { id: 'zeroOrMany', label: 'Cero o muchos ( o< )' },
+  { id: 'many', label: 'Muchos ( < )' },
+];
+
+export type EdgeData = {
+  kind: EdgeKind;
+  label?: string;
+  /** Texto en el extremo origen (multiplicidad, rol, cardinalidad). */
+  sourceLabel?: string;
+  /** Texto en el extremo destino. */
+  targetLabel?: string;
+  routing?: Routing;
+  /** Participación total (Chen): línea doble. */
+  total?: boolean;
+  sourceCard?: CrowCard;
+  targetCard?: CrowCard;
+  /** Pata de gallo: relación identificadora (línea continua) o no (punteada). */
+  identifying?: boolean;
+  [key: string]: unknown;
+};
+
+export type DEdge = Edge<EdgeData>;
+
+export type EdgeKindDef = {
+  kind: EdgeKind;
+  label: string;
+  dashed: boolean;
+  start: Deco;
+  end: Deco;
+  defaultLabel?: string;
+  help: string;
+};
+
+export const EDGE_KINDS: Record<EdgeKind, EdgeKindDef> = {
+  association: { kind: 'association', label: 'Asociación', dashed: false, start: 'none', end: 'none', help: 'Relación estructural entre clases.' },
+  directedAssociation: {
+    kind: 'directedAssociation',
+    label: 'Asociación dirigida',
+    dashed: false,
+    start: 'none',
+    end: 'openArrow',
+    help: 'Asociación navegable desde el origen hacia el destino.',
+  },
+  aggregation: {
+    kind: 'aggregation',
+    label: 'Agregación',
+    dashed: false,
+    start: 'hollowDiamond',
+    end: 'none',
+    help: 'Arrastrá desde el TODO hacia la PARTE. Rombo vacío en el todo.',
+  },
+  composition: {
+    kind: 'composition',
+    label: 'Composición',
+    dashed: false,
+    start: 'filledDiamond',
+    end: 'none',
+    help: 'Arrastrá desde el TODO hacia la PARTE. Rombo lleno en el todo.',
+  },
+  generalization: {
+    kind: 'generalization',
+    label: 'Herencia (generalización)',
+    dashed: false,
+    start: 'none',
+    end: 'hollowTriangle',
+    help: 'Arrastrá desde la clase HIJA hacia la clase PADRE.',
+  },
+  realization: {
+    kind: 'realization',
+    label: 'Realización (implementa)',
+    dashed: true,
+    start: 'none',
+    end: 'hollowTriangle',
+    help: 'Arrastrá desde la clase hacia la interfaz que implementa.',
+  },
+  dependency: {
+    kind: 'dependency',
+    label: 'Dependencia',
+    dashed: true,
+    start: 'none',
+    end: 'openArrow',
+    help: 'El origen usa / depende del destino.',
+  },
+  noteAnchor: { kind: 'noteAnchor', label: 'Anclaje de nota', dashed: true, start: 'none', end: 'none', help: 'Une una nota con el elemento que comenta.' },
+  ucAssociation: {
+    kind: 'ucAssociation',
+    label: 'Asociación',
+    dashed: false,
+    start: 'none',
+    end: 'none',
+    help: 'Comunicación entre un actor y un caso de uso.',
+  },
+  include: {
+    kind: 'include',
+    label: 'Inclusión «include»',
+    dashed: true,
+    start: 'none',
+    end: 'openArrow',
+    defaultLabel: '«include»',
+    help: 'Arrastrá desde el caso BASE hacia el caso INCLUIDO.',
+  },
+  extend: {
+    kind: 'extend',
+    label: 'Extensión «extend»',
+    dashed: true,
+    start: 'none',
+    end: 'openArrow',
+    defaultLabel: '«extend»',
+    help: 'Arrastrá desde el caso que EXTIENDE hacia el caso BASE.',
+  },
+  ucGeneralization: {
+    kind: 'ucGeneralization',
+    label: 'Generalización',
+    dashed: false,
+    start: 'none',
+    end: 'hollowTriangle',
+    help: 'Arrastrá desde el HIJO hacia el PADRE (actores o casos de uso).',
+  },
+  dataFlow: { kind: 'dataFlow', label: 'Flujo de datos', dashed: false, start: 'none', end: 'filledArrow', help: 'Datos en movimiento. Ponele un nombre.' },
+  biFlow: {
+    kind: 'biFlow',
+    label: 'Flujo bidireccional',
+    dashed: false,
+    start: 'filledArrow',
+    end: 'filledArrow',
+    help: 'Diálogo en ambos sentidos (mejor usar dos flujos con nombre).',
+  },
+  erLine: {
+    kind: 'erLine',
+    label: 'Conexión',
+    dashed: false,
+    start: 'none',
+    end: 'none',
+    help: 'Une entidades con relaciones y atributos. La cardinalidad va en el extremo de la entidad.',
+  },
+  crowRel: {
+    kind: 'crowRel',
+    label: 'Relación',
+    dashed: false,
+    start: 'cfOne',
+    end: 'cfZeroOrMany',
+    help: 'Relación con cardinalidad en cada extremo.',
+  },
+};
+
+export function edgeKindsFor(type: DiagramType, notation: Notation): EdgeKind[] {
+  switch (type) {
+    case 'class':
+      return ['association', 'directedAssociation', 'aggregation', 'composition', 'generalization', 'realization', 'dependency', 'noteAnchor'];
+    case 'usecase':
+      return ['ucAssociation', 'include', 'extend', 'ucGeneralization', 'noteAnchor'];
+    case 'context':
+    case 'dfd':
+      return ['dataFlow', 'biFlow'];
+    case 'er':
+      return notation === 'crowsfoot' ? ['crowRel'] : ['erLine'];
+  }
+}
+
+export const CROW_DECO: Record<CrowCard, Deco> = {
+  one: 'cfOne',
+  zeroOrOne: 'cfZeroOrOne',
+  many: 'cfMany',
+  oneOrMany: 'cfOneOrMany',
+  zeroOrMany: 'cfZeroOrMany',
+};
+
+/* ------------------------------------------------------------------ */
+/* Reglas de conexión según la notación                                */
+/* ------------------------------------------------------------------ */
+
+const isClassifier = (k: NodeKind) => k === 'class' || k === 'interface' || k === 'enum';
+const isChenEntity = (k: NodeKind) => k === 'entity' || k === 'weakEntity';
+const isChenRel = (k: NodeKind) => k === 'relationship' || k === 'identifyingRelationship';
+
+/** Devuelve null si la conexión es válida, o un mensaje explicando por qué no. */
+export function validateConnection(
+  type: DiagramType,
+  edgeKind: EdgeKind,
+  s: NodeKind,
+  t: NodeKind,
+  sameNode: boolean,
+): string | null {
+  if (sameNode) {
+    if (type === 'class' && isClassifier(s) && ['association', 'directedAssociation', 'aggregation', 'composition', 'dependency'].includes(edgeKind))
+      return null;
+    if (type === 'er' && s === 'table') return null;
+    return 'Un elemento no puede conectarse consigo mismo con este tipo de relación.';
+  }
+  if (s === 'boundary' || t === 'boundary') return 'El límite del sistema no se conecta: ubicá los casos de uso dentro de él.';
+
+  if (edgeKind === 'noteAnchor') {
+    if (s === 'note' || t === 'note') return null;
+    return 'El anclaje de nota debe tener una nota en uno de sus extremos.';
+  }
+  if (s === 'note' || t === 'note') return 'Una nota solo se une con un anclaje de nota (línea punteada).';
+
+  switch (type) {
+    case 'class':
+      if (!isClassifier(s) || !isClassifier(t)) return 'Conexión no válida.';
+      if (edgeKind === 'realization' && t !== 'interface') return 'La realización debe apuntar a una interfaz.';
+      if (edgeKind === 'realization' && s === 'interface') return 'Una interfaz no realiza otra interfaz: usá herencia (generalización).';
+      if (edgeKind === 'generalization' && s !== t && !(s === 'class' && t === 'class'))
+        return 'La herencia es entre elementos del mismo tipo (clase→clase, interfaz→interfaz).';
+      return null;
+    case 'usecase':
+      if (s === 'actor' && t === 'actor') return edgeKind === 'ucGeneralization' ? null : 'Entre actores solo se permite la generalización.';
+      if (s === 'usecase' && t === 'usecase')
+        return edgeKind === 'ucAssociation' ? 'Entre casos de uso usá «include», «extend» o generalización.' : null;
+      if ((s === 'actor' && t === 'usecase') || (s === 'usecase' && t === 'actor'))
+        return edgeKind === 'ucAssociation' ? null : 'Entre actor y caso de uso solo va una asociación (línea continua).';
+      return 'Conexión no válida.';
+    case 'context':
+      if ((s === 'process' && t === 'external') || (s === 'external' && t === 'process')) return null;
+      if (s === 'external' && t === 'external') return 'En el diagrama de contexto los flujos van siempre entre el sistema y una entidad externa.';
+      return 'En el diagrama de contexto solo hay un proceso (el sistema) y entidades externas.';
+    case 'dfd':
+      if (s !== 'process' && t !== 'process') {
+        if (s === 'store' && t === 'store') return 'Un flujo no puede ir de almacén a almacén: debe pasar por un proceso.';
+        if (s === 'external' && t === 'external') return 'Dos entidades externas no se comunican directamente en un DFD.';
+        return 'Las entidades externas y los almacenes solo se comunican a través de un proceso.';
+      }
+      return null;
+    case 'er':
+      if (edgeKind === 'crowRel') return s === 'table' && t === 'table' ? null : 'Conexión no válida.';
+      if (isChenEntity(s) && isChenEntity(t)) return 'Dos entidades se vinculan mediante una relación (rombo).';
+      if (isChenRel(s) && isChenRel(t)) return 'Dos relaciones no se conectan entre sí.';
+      if (s === 'attribute' && t === 'attribute') return null; // atributo compuesto
+      return null;
+  }
+}
+
+/** Elige el tipo de relación por defecto cuando el preferido no es válido. */
+export function pickEdgeKind(type: DiagramType, notation: Notation, preferred: EdgeKind, s: NodeKind, t: NodeKind, same: boolean) {
+  const kinds = edgeKindsFor(type, notation);
+  if (s === 'note' || t === 'note') return { kind: 'noteAnchor' as EdgeKind, error: null };
+  const order = [preferred, ...kinds.filter((k) => k !== preferred)];
+  let firstError: string | null = null;
+  for (const k of order) {
+    const err = validateConnection(type, k, s, t, same);
+    if (!err) return { kind: k, error: null };
+    if (!firstError) firstError = err;
+  }
+  return { kind: preferred, error: firstError };
+}
+
+export const defaultRouting = (type: DiagramType): Routing => (type === 'dfd' || type === 'context' ? 'curved' : 'straight');
+
+/* ------------------------------------------------------------------ */
+/* Documento                                                           */
+/* ------------------------------------------------------------------ */
+
+export type Diagram = {
+  id: string;
+  name: string;
+  type: DiagramType;
+  notation: Notation;
+  nodes: DNode[];
+  edges: DEdge[];
+  viewport?: Viewport;
+  updatedAt: number;
+};
+
+export const FILE_FORMAT = 'diagramador/v1';
+
+export const uid = (p = 'n') => `${p}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
+
+export function makeNode(kind: NodeKind, position: { x: number; y: number }, extra?: Partial<NodeData>): DNode {
+  const def = NODE_KINDS[kind];
+  const node: DNode = {
+    id: uid('n'),
+    type: kind,
+    position,
+    data: { kind, ...def.defaults, ...extra } as NodeData,
+  };
+  if (def.size) {
+    node.width = def.size.width;
+    node.height = def.size.height;
+  }
+  if (kind === 'boundary') node.zIndex = -1;
+  return node;
+}
+
+export function makeEdge(type: DiagramType, kind: EdgeKind, source: string, target: string, extra?: Partial<EdgeData>): DEdge {
+  const def = EDGE_KINDS[kind];
+  const data: EdgeData = { kind, routing: defaultRouting(type), label: def.defaultLabel ?? '' };
+  if (kind === 'crowRel') {
+    data.sourceCard = 'one';
+    data.targetCard = 'zeroOrMany';
+    data.identifying = false;
+  }
+  return { id: uid('e'), type: 'relation', source, target, data: { ...data, ...extra } };
+}
+
+export function defaultNotation(type: DiagramType): Notation {
+  return DIAGRAM_TYPES.find((d) => d.id === type)!.notations[0].id;
+}
