@@ -106,6 +106,11 @@ type Props = {
   onChange: (d: Diagram) => void;
   theme: 'light' | 'dark';
   folders: Folder[];
+  /** Guardar en la PC (si el navegador lo permite); si no, se descarga el archivo. */
+  onSave?: () => void;
+  /** Dónde se guarda solo: en la carpeta vinculada, en su propio archivo, o falta permiso. */
+  saveState?: 'folder' | 'file' | 'permission' | null;
+  onReconnect?: () => void;
 };
 
 export default function Editor(props: Props) {
@@ -116,7 +121,7 @@ export default function Editor(props: Props) {
   );
 }
 
-function EditorInner({ diagram, onChange, theme, folders }: Props) {
+function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onReconnect }: Props) {
   const { type, notation } = diagram;
   const [nodes, setNodes, onNodesChange] = useNodesState<DNode>(diagram.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<DEdge>(diagram.edges);
@@ -636,9 +641,27 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
             ⤢ Encuadrar
           </button>
           <span className="sep" />
-          <button onClick={exportJson} title="Descargar el diagrama como archivo .json (se puede volver a abrir)">
-            ⭳ Guardar archivo
-          </button>
+          {saveState === 'permission' ? (
+            <button onClick={onReconnect} title="El navegador pide permiso otra vez para guardar en el archivo de tu PC">
+              ⚠ Reconectar archivo
+            </button>
+          ) : (
+            <button
+              onClick={onSave ?? exportJson}
+              className={saveState ? 'saved' : ''}
+              title={
+                saveState === 'folder'
+                  ? 'Se guarda solo en la carpeta de tu PC'
+                  : saveState === 'file'
+                    ? 'Se guarda solo en su archivo de tu PC'
+                    : onSave
+                      ? 'Guardar en un archivo de tu PC; después los cambios se guardan solos'
+                      : 'Descargar el diagrama como archivo .json (se puede volver a abrir)'
+              }
+            >
+              {saveState ? '✓ Guardado en la PC' : '⭳ Guardar archivo'}
+            </button>
+          )}
           <button onClick={() => exportImage('png')}>🖼 Exportar PNG</button>
           <button onClick={() => exportImage('svg')}>Exportar SVG</button>
           <span className="spacer" />

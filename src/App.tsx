@@ -17,10 +17,30 @@ import {
   type DiagramType,
   type Dictionary,
   type Doc,
+  type DiskFile,
   type Folder,
   type Notation,
 } from './model';
 import { sampleDiagrams } from './samples';
+import {
+  DISK_SUPPORTED,
+  docToJson,
+  dropHandle,
+  fileNamesIn,
+  folderToJson,
+  hasPermission,
+  isAbort,
+  loadHandles,
+  pickFolder,
+  pickSaveFile,
+  readDir,
+  removeInDir,
+  safeFileName,
+  saveHandle,
+  writeFile,
+  writeInDir,
+  type DirHandle,
+} from './disk';
 import './App.css';
 
 const STORAGE_KEY = 'diagramador.diagramas.v1';
@@ -88,6 +108,48 @@ function initialState(): { docs: Doc[]; folders: Folder[] } {
   return { docs: [...samples, dict], folders: [f] };
 }
 
+/** Convierte el contenido de un archivo .json en un diagrama o diccionario (o lanza error). */
+function parseDoc(doc: Record<string, unknown>, fallbackName: string, folderId: string | null): Doc {
+  if (doc.format !== FILE_FORMAT) throw new Error('formato');
+  const name = typeof doc.name === 'string' && doc.name.trim() ? doc.name : fallbackName;
+  if (doc.kind === 'dictionary' && Array.isArray(doc.entries))
+    return upgradeDictionary({ kind: 'dictionary', id: newId(), name, entries: doc.entries, folderId, updatedAt: Date.now() });
+  if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !DIAGRAM_TYPES.some((t) => t.id === doc.type)) throw new Error('formato');
+  return upgradeDiagram({
+    id: newId(),
+    name,
+    type: doc.type as DiagramType,
+    notation: (doc.notation as Notation) ?? defaultNotation(doc.type as DiagramType),
+    nodes: doc.nodes,
+    edges: doc.edges,
+    folderId,
+    updatedAt: Date.now(),
+  });
+}
+
+function download(text: string, fileName: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const stemRe = (base: string) => new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(\\d+\\))?\\.json$`, 'i');
+
+/** Nombre de archivo para un documento dentro de una carpeta, sin pisar otros. */
+function fileNameFor(doc: Doc, folderId: string, used: Set<string>): string {
+  const f = doc.file;
+  if (f && f.folder === folderId && f.for === doc.name) return f.name;
+  const base = safeFileName(doc.name);
+  if (f && f.folder === folderId && stemRe(base).test(f.name)) return f.name;
+  for (let i = 1; ; i++) {
+    const n = i === 1 ? `${base}.json` : `${base} (${i}).json`;
+    if (!used.has(n.toLowerCase())) return n;
+  }
+}
+
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'diagramador.tema';
 function initialTheme(): Theme {
@@ -149,6 +211,204 @@ export default function App() {
     setDocs((list) => list.map((x) => (x.id === d.id ? d : x)));
   }, []);
 
+  /* ---------------- Guardado en la PC ---------------- */
+  const handles = useRef(new Map<string, FileSystemHandle>()); // 'folder:<id>' o 'doc:<id>'
+  const [links, setLinks] = useState<Record<string, 'ok' | 'permission'>>({});
+  const written = useRef(new Map<string, string>());
+  const reserved = useRef(new Map<string, Set<string>>()); // nombres que ya había en la carpeta al vincularla
+  const [diskMsg, setDiskMsg] = useState<string | null>(null);
+  const latestDocs = useRef(docs);
+  useEffect(() => {
+    latestDocs.current = docs;
+  }, [docs]);
+  const say = useCallback((m: string) => {
+    setDiskMsg(m);
+    window.setTimeout(() => setDiskMsg((x) => (x === m ? null : x)), 5000);
+  }, []);
+
+  useEffect(() => {
+    if (!DISK_SUPPORTED) return;
+    loadHandles().then(async (m) => {
+      const next: Record<string, 'ok' | 'permission'> = {};
+      for (const [k, h] of m) {
+        handles.current.set(k, h);
+        next[k] = (await hasPermission(h, false).catch(() => false)) ? 'ok' : 'permission';
+      }
+      setLinks(next);
+    });
+  }, []);
+
+  const queue = useRef(Promise.resolve());
+  const sync = useCallback(() => {
+    queue.current = queue.current.then(async () => {
+      const list = latestDocs.current;
+      const updates = new Map<string, DiskFile | undefined>();
+      const used = new Map<string, Set<string>>();
+      const usedIn = (fid: string) => {
+        if (!used.has(fid)) {
+          const set = new Set(reserved.current.get(fid) ?? []);
+          for (const d of list) if (d.file && d.file.folder === fid && d.folderId === fid) set.add(d.file.name.toLowerCase());
+          used.set(fid, set);
+        }
+        return used.get(fid)!;
+      };
+      try {
+        for (const doc of list) {
+          const fk = doc.folderId ? `folder:${doc.folderId}` : null;
+          const prev = doc.file;
+          const prevKey = prev ? `folder:${prev.folder}` : null;
+          if (fk && links[fk] === 'ok') {
+            const dir = handles.current.get(fk) as DirHandle;
+            const set = usedIn(doc.folderId!);
+            if (prev && prev.folder === doc.folderId) set.delete(prev.name.toLowerCase());
+            const name = fileNameFor(doc, doc.folderId!, set);
+            set.add(name.toLowerCase());
+            const sig = `${doc.updatedAt}|${fk}|${name}`;
+            if (written.current.get(doc.id) !== sig) {
+              await writeInDir(dir, name, docToJson(doc));
+              written.current.set(doc.id, sig);
+            }
+            if (prev && prevKey && links[prevKey] === 'ok' && (prev.folder !== doc.folderId || prev.name !== name))
+              await removeInDir(handles.current.get(prevKey) as DirHandle, prev.name);
+            if (!prev || prev.folder !== doc.folderId || prev.name !== name || prev.for !== doc.name)
+              updates.set(doc.id, { folder: doc.folderId!, name, for: doc.name });
+            continue;
+          }
+          if (prev && prev.folder !== doc.folderId && prevKey && links[prevKey] === 'ok') {
+            // Se sacó de la carpeta vinculada: el archivo se va de esa carpeta
+            await removeInDir(handles.current.get(prevKey) as DirHandle, prev.name);
+            updates.set(doc.id, undefined);
+          }
+          const dk = `doc:${doc.id}`;
+          if (links[dk] === 'ok') {
+            const sig = `${doc.updatedAt}|${dk}`;
+            if (written.current.get(doc.id) !== sig) {
+              await writeFile(handles.current.get(dk) as FileSystemFileHandle, docToJson(doc));
+              written.current.set(doc.id, sig);
+            }
+          }
+        }
+      } catch (e) {
+        setError(`No se pudo guardar en la PC: ${(e as Error).message}`);
+      }
+      if (updates.size) setDocs((l) => l.map((d) => (updates.has(d.id) ? { ...d, file: updates.get(d.id) } : d)));
+    });
+    return queue.current;
+  }, [links]);
+
+  useEffect(() => {
+    const t = window.setTimeout(sync, 600);
+    return () => window.clearTimeout(t);
+  }, [docs, sync]);
+
+  const setLink = (key: string, v: 'ok' | 'permission' | null) =>
+    setLinks((l) => {
+      const n = { ...l };
+      if (v) n[key] = v;
+      else delete n[key];
+      return n;
+    });
+
+  const sameDirAs = async (dir: DirHandle) => {
+    for (const [k, h] of handles.current) if (k.startsWith('folder:') && (await h.isSameEntry(dir).catch(() => false))) return k.slice(7);
+    return null;
+  };
+
+  /** Vincula una carpeta de la app con una carpeta de la PC y guarda ahí todo su contenido. */
+  const linkFolder = async (f: Folder) => {
+    try {
+      const dir = await pickFolder();
+      const other = await sameDirAs(dir);
+      if (other && other !== f.id) {
+        setError(`Esa carpeta de la PC ya está vinculada con «${folders.find((x) => x.id === other)?.name ?? 'otra carpeta'}».`);
+        return;
+      }
+      reserved.current.set(f.id, await fileNamesIn(dir));
+      handles.current.set(`folder:${f.id}`, dir);
+      await saveHandle(`folder:${f.id}`, dir);
+      setDocs((l) => l.map((d) => (d.folderId === f.id && d.file?.folder === f.id ? { ...d, file: undefined } : d)));
+      setFolders((l) => l.map((x) => (x.id === f.id ? { ...x, disk: dir.name } : x)));
+      setLink(`folder:${f.id}`, 'ok');
+      say(`«${f.name}» se guarda ahora en la carpeta «${dir.name}» de tu PC. Cada cambio se guarda solo.`);
+    } catch (e) {
+      if (!isAbort(e)) setError(`No se pudo usar esa carpeta: ${(e as Error).message}`);
+    }
+  };
+
+  /** Abre una carpeta de la PC con todos sus diagramas y diccionarios. */
+  const openDiskFolder = async () => {
+    try {
+      const dir = await pickFolder();
+      const existing = await sameDirAs(dir);
+      if (existing && folders.some((x) => x.id === existing)) {
+        setFolders((l) => l.map((x) => (x.id === existing ? { ...x, collapsed: false } : x)));
+        if (links[`folder:${existing}`] !== 'ok') await reconnect(`folder:${existing}`);
+        say('Esa carpeta ya estaba abierta.');
+        return;
+      }
+      const files = await readDir(dir);
+      const f: Folder = { id: uid('f'), name: dir.name, disk: dir.name };
+      const opened: Doc[] = [];
+      for (const { fileName, json } of files) {
+        try {
+          const d = parseDoc(json as Record<string, unknown>, fileName.replace(/\.json$/i, ''), f.id);
+          d.file = { folder: f.id, name: fileName, for: d.name };
+          written.current.set(d.id, `${d.updatedAt}|folder:${f.id}|${fileName}`);
+          opened.push(d);
+        } catch {
+          /* archivo de otra cosa */
+        }
+      }
+      handles.current.set(`folder:${f.id}`, dir);
+      await saveHandle(`folder:${f.id}`, dir);
+      setFolders((l) => [...l, f]);
+      setDocs((l) => [...opened, ...l]);
+      setLink(`folder:${f.id}`, 'ok');
+      if (opened[0]) setCurrentId(opened[0].id);
+      say(opened.length ? `Se abrieron ${opened.length} archivo(s) de «${dir.name}». Los cambios se guardan solos ahí.` : `«${dir.name}» está vacía: lo que crees en esta carpeta se va a guardar ahí.`);
+    } catch (e) {
+      if (!isAbort(e)) setError(`No se pudo abrir la carpeta: ${(e as Error).message}`);
+    }
+  };
+
+  const reconnect = async (key: string) => {
+    const h = handles.current.get(key);
+    if (h && (await hasPermission(h, true).catch(() => false))) setLink(key, 'ok');
+  };
+
+  /** «Guardar archivo» de un diagrama: queda vinculado a ese archivo y se guarda solo. */
+  const saveDoc = async (doc: Doc) => {
+    if (doc.folderId && links[`folder:${doc.folderId}`] === 'ok') {
+      written.current.delete(doc.id);
+      await sync();
+      say(`Guardado en la carpeta «${folders.find((x) => x.id === doc.folderId)?.disk}» de tu PC.`);
+      return;
+    }
+    if (!DISK_SUPPORTED) {
+      download(docToJson(doc), `${safeFileName(doc.name)}.json`);
+      return;
+    }
+    try {
+      const h = await pickSaveFile(doc.name);
+      handles.current.set(`doc:${doc.id}`, h);
+      await saveHandle(`doc:${doc.id}`, h);
+      written.current.delete(doc.id);
+      setLink(`doc:${doc.id}`, 'ok');
+      say(`Guardado como «${h.name}». De ahora en más los cambios se guardan solos en ese archivo.`);
+    } catch (e) {
+      if (!isAbort(e)) setError(`No se pudo guardar: ${(e as Error).message}`);
+    }
+  };
+
+  const downloadFolder = (f: Folder) =>
+    download(
+      folderToJson(
+        f.name,
+        docs.filter((d) => d.folderId === f.id),
+      ),
+      `${safeFileName(f.name)}.carpeta.json`,
+    );
+
   const createDiagram = (type: DiagramType, notation: Notation, name: string, folderId: string | null) => {
     const d: Diagram = { id: newId(), name: name || 'Sin título', type, notation, nodes: [], edges: [], folderId, updatedAt: Date.now() };
     setDocs((l) => [d, ...l]);
@@ -170,14 +430,25 @@ export default function App() {
   };
 
   const removeDoc = (id: string) => {
+    const d = docs.find((x) => x.id === id);
+    const fk = d?.file ? `folder:${d.file.folder}` : null;
+    if (d?.file && fk && links[fk] === 'ok' && d.folderId === d.file.folder) removeInDir(handles.current.get(fk) as DirHandle, d.file.name);
+    if (handles.current.has(`doc:${id}`)) {
+      handles.current.delete(`doc:${id}`);
+      dropHandle(`doc:${id}`);
+      setLink(`doc:${id}`, null);
+    }
     setDocs((l) => l.filter((d) => d.id !== id));
     if (currentId === id) setCurrentId(null);
     setConfirmDelete(null);
   };
 
   const removeFolder = (id: string) => {
-    // Los diagramas no se borran: pasan a «Sin carpeta»
-    setDocs((l) => l.map((d) => (d.folderId === id ? { ...d, folderId: null } : d)));
+    // Los diagramas no se borran: pasan a «Sin carpeta». Los archivos de la PC quedan como están.
+    handles.current.delete(`folder:${id}`);
+    dropHandle(`folder:${id}`);
+    setLink(`folder:${id}`, null);
+    setDocs((l) => l.map((d) => (d.folderId === id ? { ...d, folderId: null, file: undefined } : d)));
     setFolders((l) => l.filter((f) => f.id !== id));
     setConfirmDelete(null);
   };
@@ -193,28 +464,26 @@ export default function App() {
 
   const importFile = async (file: File) => {
     try {
-      const doc = JSON.parse(await file.text());
-      if (doc.format !== FILE_FORMAT) throw new Error('formato');
-      let d: Doc;
-      if (doc.kind === 'dictionary' && Array.isArray(doc.entries)) {
-        d = upgradeDictionary({ kind: 'dictionary', id: newId(), name: doc.name ?? file.name, entries: doc.entries, folderId: currentFolder, updatedAt: Date.now() });
-      } else {
-        if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !DIAGRAM_TYPES.some((t) => t.id === doc.type)) throw new Error('formato');
-        d = upgradeDiagram({
-          id: newId(),
-          name: doc.name ?? file.name,
-          type: doc.type,
-          notation: doc.notation ?? defaultNotation(doc.type),
-          nodes: doc.nodes,
-          edges: doc.edges,
-          folderId: currentFolder,
-          updatedAt: Date.now(),
+      const json = JSON.parse(await file.text());
+      if (json?.format === FILE_FORMAT && json.kind === 'folder' && Array.isArray(json.docs)) {
+        const f: Folder = { id: uid('f'), name: json.name || file.name.replace(/(\.carpeta)?\.json$/i, '') };
+        const opened = (json.docs as Record<string, unknown>[]).flatMap((x) => {
+          try {
+            return [parseDoc(x, 'Sin título', f.id)];
+          } catch {
+            return [];
+          }
         });
+        setFolders((l) => [...l, f]);
+        setDocs((l) => [...opened, ...l]);
+        if (opened[0]) setCurrentId(opened[0].id);
+        return;
       }
+      const d = parseDoc(json, file.name.replace(/(\.diagrama)?\.json$/i, ''), currentFolder);
       setDocs((l) => [d, ...l]);
       setCurrentId(d.id);
     } catch {
-      setError('El archivo no es un diagrama ni un diccionario válido de Diagramador (.json).');
+      setError('El archivo no es un diagrama, diccionario ni carpeta válida de Diagramador (.json).');
     }
   };
 
@@ -246,7 +515,7 @@ export default function App() {
       <div className="doc-type">{isDictionary(d) ? `Diccionario de datos · ${d.entries.length} entradas` : diagramTypeLabel(d.type)}</div>
       {confirmDelete === d.id ? (
         <div className="doc-confirm" onClick={(e) => e.stopPropagation()}>
-          ¿Eliminar?{' '}
+          {d.folderId && d.file?.folder === d.folderId && links[`folder:${d.folderId}`] === 'ok' ? '¿Eliminar? (también su archivo en la PC)' : '¿Eliminar?'}{' '}
           <button className="danger small" onClick={() => removeDoc(d.id)}>
             Sí
           </button>{' '}
@@ -307,6 +576,11 @@ export default function App() {
               </div>
             )}
           </div>
+          {DISK_SUPPORTED && (
+            <button onClick={openDiskFolder} title="Elegí una carpeta de tu PC: se abren todos sus diagramas y los cambios se guardan solos ahí">
+              📂 Abrir carpeta de la PC…
+            </button>
+          )}
           <button onClick={() => fileInput.current?.click()}>Abrir archivo…</button>
           <input
             ref={fileInput}
@@ -356,8 +630,35 @@ export default function App() {
                       📁 {f.name}
                     </span>
                   )}
+                  {links[`folder:${f.id}`] === 'ok' && (
+                    <span className="disk-ok" title={`Se guarda solo en la carpeta «${f.disk}» de tu PC`}>
+                      💾
+                    </span>
+                  )}
+                  {links[`folder:${f.id}`] === 'permission' && (
+                    <button
+                      className="small reconnect"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        reconnect(`folder:${f.id}`);
+                      }}
+                      title={`El navegador pide permiso otra vez para guardar en «${f.disk}»`}
+                    >
+                      Reconectar
+                    </button>
+                  )}
                   <span className="folder-count">{items.length}</span>
                   <span className="folder-actions" onClick={(e) => e.stopPropagation()}>
+                    {!links[`folder:${f.id}`] &&
+                      (DISK_SUPPORTED ? (
+                        <button className="icon" title="Guardar esta carpeta en tu PC (después se guarda sola)" onClick={() => linkFolder(f)}>
+                          💾
+                        </button>
+                      ) : (
+                        <button className="icon" title="Descargar la carpeta entera en un archivo" onClick={() => downloadFolder(f)}>
+                          ⭳
+                        </button>
+                      ))}
                     <button className="icon" title="Nuevo diagrama en esta carpeta" onClick={() => setDialog({ kind: 'diagram', folderId: f.id })}>
                       +
                     </button>
@@ -392,14 +693,35 @@ export default function App() {
           </div>
           {!docs.length && <p className="muted small pad">No hay diagramas. Creá uno nuevo.</p>}
         </div>
-        <div className="sidebar-foot muted small">Se guarda solo en este navegador. Usá «Guardar archivo» para tener una copia.</div>
+        <div className="sidebar-foot muted small">
+          {DISK_SUPPORTED
+            ? 'Todo se guarda en este navegador. Con 💾 en una carpeta, o «Guardar archivo» en un diagrama, también se guarda solo en tu PC.'
+            : 'Se guarda solo en este navegador. Descargá carpetas (⭳) o diagramas («Guardar archivo») para tener una copia. Para guardar directo en la PC usá Chrome o Edge.'}
+        </div>
       </nav>
       <main className="main">
         {current ? (
           isDictionary(current) ? (
             <DictionaryEditor key={current.id} dict={current} folders={folders} onChange={onChange} onRefresh={() => refreshDictionary(current)} />
           ) : (
-            <Editor key={current.id} diagram={current} folders={folders} onChange={onChange} theme={theme} />
+            <Editor
+              key={current.id}
+              diagram={current}
+              folders={folders}
+              onChange={onChange}
+              theme={theme}
+              onSave={DISK_SUPPORTED ? () => saveDoc(current) : undefined}
+              saveState={
+                current.folderId && links[`folder:${current.folderId}`] === 'ok'
+                  ? 'folder'
+                  : links[`doc:${current.id}`] === 'ok'
+                    ? 'file'
+                    : links[`doc:${current.id}`] === 'permission'
+                      ? 'permission'
+                      : null
+              }
+              onReconnect={() => reconnect(`doc:${current.id}`)}
+            />
           )
         ) : (
           <div className="empty">
@@ -413,6 +735,11 @@ export default function App() {
       {dialog?.kind === 'diagram' && <NewDiagramDialog folders={folders} folderId={dialog.folderId} onCancel={() => setDialog(null)} onCreate={createDiagram} />}
       {dialog?.kind === 'dictionary' && <NewDictionaryDialog folders={folders} folderId={dialog.folderId} docs={docs} onCancel={() => setDialog(null)} onCreate={createDictionary} />}
       {dialog?.kind === 'folder' && <NewFolderDialog onCancel={() => setDialog(null)} onCreate={createFolder} />}
+      {diskMsg && (
+        <div className="toast info global" onClick={() => setDiskMsg(null)}>
+          {diskMsg}
+        </div>
+      )}
       {error && (
         <div className="toast error global" onClick={() => setError(null)}>
           {error} <span className="muted">(clic para cerrar)</span>

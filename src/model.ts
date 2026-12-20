@@ -637,6 +637,7 @@ export type Diagram = {
   edges: DEdge[];
   viewport?: Viewport;
   updatedAt: number;
+  file?: DiskFile;
 };
 
 export const FILE_FORMAT = 'diagramador/v1';
@@ -675,7 +676,16 @@ export function defaultNotation(type: DiagramType): Notation {
 }
 
 /** Carpeta de proyecto: agrupa diagramas y diccionarios relacionados. */
-export type Folder = { id: string; name: string; collapsed?: boolean };
+export type Folder = {
+  id: string;
+  name: string;
+  collapsed?: boolean;
+  /** Nombre de la carpeta de la PC vinculada (se guarda sola ahí). */
+  disk?: string;
+};
+
+/** Archivo de la PC donde vive un diagrama o diccionario de una carpeta vinculada. */
+export type DiskFile = { folder: string; name: string; for: string };
 
 /* ------------------------------------------------------------------ */
 /* Diccionario de datos                                                */
@@ -718,6 +728,7 @@ export type Dictionary = {
   folderId?: string | null;
   entries: DictEntry[];
   updatedAt: number;
+  file?: DiskFile;
 };
 
 export type Doc = Diagram | Dictionary;

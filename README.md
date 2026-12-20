@@ -15,6 +15,16 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 
 La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas (sí permite entidad externa ↔ almacén, para los datos demorados), y en casos de uso no deja usar «include» entre un actor y un caso de uso.
 
+## Guardar en la PC
+
+En Chrome o Edge de escritorio:
+- **💾 en una carpeta**: elegís una carpeta de tu PC y cada diagrama y diccionario se guarda ahí como un archivo `.json`. Desde ese momento, cada cambio se guarda solo (también al renombrar, mover o borrar).
+- **📂 Abrir carpeta de la PC**: abre todos los diagramas de una carpeta de tu PC y los sigue guardando ahí.
+- **Guardar archivo** en un diagrama suelto: lo guarda en un archivo de tu PC y después se guarda solo.
+- Al volver a abrir la app, el navegador puede pedir permiso otra vez: aparece el botón **Reconectar**.
+
+En otros navegadores, el botón ⭳ de la carpeta descarga la carpeta entera en un solo archivo, que se vuelve a abrir con «Abrir archivo…».
+
 ## Reconectar flechas
 
 Al seleccionar una relación aparecen dos puntas cuadradas en sus extremos: arrastrá una hasta otro elemento para cambiar el origen o el destino. La conexión nueva se valida con las mismas reglas que al crearla.
