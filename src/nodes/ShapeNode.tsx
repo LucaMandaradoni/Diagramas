@@ -10,7 +10,8 @@ const SN = { strokeWidth: 1.5, style: { stroke: 'var(--ink)', fill: 'none' } };
 const PAPER = { style: { fill: 'var(--paper)', stroke: 'none' } };
 
 function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
-  const { notation } = useDiagram();
+  const { notation, issues } = useDiagram();
+  const issue = issues?.get(id);
   const def = NODE_KINDS[data.kind];
   const w = width ?? def.size?.width ?? 120;
   const h = height ?? def.size?.height ?? 60;
@@ -116,6 +117,18 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
         );
       break;
     }
+    case 'unknown': {
+      const r = Math.min(w, h) / 2 - 1;
+      shape = (
+        <>
+          <circle cx={w / 2} cy={h / 2} r={r} {...S} strokeDasharray="4 3" />
+          <text x={w / 2} y={h / 2} dy="0.36em" textAnchor="middle" fontSize={r * 1.25} fontWeight={700} style={{ fill: 'var(--ink)' }}>
+            ?
+          </text>
+        </>
+      );
+      break;
+    }
     case 'store': {
       if (gane) {
         shape = (
@@ -175,16 +188,23 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
   }
 
   return (
-    <div className={`shape-node kind-${data.kind} ${selected ? 'selected' : ''}`} style={{ width: w, height: h }}>
+    <div className={`shape-node kind-${data.kind} ${selected ? 'selected' : ''} ${issue ? 'has-issue' : ''}`} style={{ width: w, height: h }}>
       <Resizer selected={!!selected} minWidth={data.kind === 'actor' ? 40 : 50} minHeight={data.kind === 'actor' ? 60 : 30} />
       <Handles />
       <svg className="shape-svg" width={w} height={h} overflow="visible">
         {shape}
       </svg>
       {extra}
-      <div className="shape-label" style={labelBox}>
-        <EditableText nodeId={id} field="label" value={data.label} style={labelStyle} />
-      </div>
+      {data.kind !== 'unknown' && (
+        <div className="shape-label" style={labelBox}>
+          <EditableText nodeId={id} field="label" value={data.label} style={labelStyle} />
+        </div>
+      )}
+      {issue && (
+        <div className="issue-badge" title={issue}>
+          !
+        </div>
+      )}
     </div>
   );
 }

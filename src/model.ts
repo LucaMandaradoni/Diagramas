@@ -52,6 +52,7 @@ export type NodeKind =
   | 'boundary'
   | 'process'
   | 'external'
+  | 'unknown'
   | 'store'
   | 'entity'
   | 'weakEntity'
@@ -176,6 +177,15 @@ export const NODE_KINDS: Record<NodeKind, NodeKindDef> = {
     defaults: { label: 'Entidad externa' },
     help: 'Origen o destino de datos fuera del sistema (terminador).',
   },
+  unknown: {
+    kind: 'unknown',
+    label: 'Origen desconocido (?)',
+    size: { width: 56, height: 56 },
+    geom: 'ellipse',
+    resizable: false,
+    defaults: { label: '?' },
+    help: 'Origen de datos que el relevamiento no identificó. Solo puede enviar flujos, nunca recibirlos.',
+  },
   store: {
     kind: 'store',
     label: 'Almacén de datos',
@@ -269,12 +279,14 @@ export function paletteFor(type: DiagramType, notation: Notation): PaletteItem[]
       return [
         { kind: 'process', label: 'Sistema (proceso 0)', defaults: { label: 'Sistema', number: '0' } },
         { kind: 'external', label: 'Entidad externa' },
+        { kind: 'unknown', label: 'Origen desconocido (?)' },
       ];
     case 'dfd':
       return [
         { kind: 'process', label: 'Proceso' },
         { kind: 'external', label: 'Entidad externa' },
         { kind: 'store', label: 'Almacén de datos' },
+        { kind: 'unknown', label: 'Origen desconocido (?)' },
       ];
     case 'er':
       if (notation === 'crowsfoot') return [{ kind: 'table', label: 'Entidad (tabla)' }];
@@ -550,6 +562,14 @@ export function validateConnection(
     return 'El anclaje de nota debe tener una nota en uno de sus extremos.';
   }
   if (s === 'note' || t === 'note') return 'Una nota solo se une con un anclaje de nota (línea punteada).';
+
+  if (t === 'unknown') return 'El signo «?» no puede recibir flujos: las salidas van siempre hacia entidades externas conocidas.';
+  if (s === 'unknown') {
+    if (edgeKind === 'biFlow') return 'El signo «?» solo envía datos: usá un flujo de un solo sentido.';
+    if (t === 'external') return 'El signo «?» representa una entidad externa no identificada: sus flujos van a un proceso o a un almacén.';
+    if (type === 'context' && t !== 'process') return 'En el diagrama de contexto el «?» envía datos al sistema.';
+    return null;
+  }
 
   switch (type) {
     case 'class':
@@ -870,4 +890,63 @@ export function mergeDictionary(entries: DictEntry[], found: Found[]): { entries
     added++;
   }
   return { entries: result, added };
+}
+
+/* ------------------------------------------------------------------ */
+/* Revisión de DFD y diagramas de contexto                             */
+/* ------------------------------------------------------------------ */
+
+const FLOW_KINDS: EdgeKind[] = ['dataFlow', 'stimulusFlow', 'biFlow'];
+
+/**
+ * Problemas de consistencia por nodo:
+ * - todo proceso necesita una salida que llegue a una entidad externa conocida
+ *   (directa, o pasando por otros procesos y almacenes);
+ * - todo almacén tiene que ser leído por alguien (algún flujo tiene que salir de él).
+ */
+export function dfdIssues(type: DiagramType, nodes: DNode[], edges: DEdge[]): Map<string, string> {
+  const issues = new Map<string, string>();
+  if (type !== 'dfd' && type !== 'context') return issues;
+  const kind = new Map(nodes.map((n) => [n.id, n.data.kind]));
+  const out = new Map<string, string[]>();
+  const inc = new Map<string, number>();
+  const link = (a: string, b: string) => {
+    out.set(a, [...(out.get(a) ?? []), b]);
+    inc.set(b, (inc.get(b) ?? 0) + 1);
+  };
+  for (const e of edges) {
+    if (!e.data || !FLOW_KINDS.includes(e.data.kind) || e.source === e.target) continue;
+    link(e.source, e.target);
+    if (e.data.kind === 'biFlow') link(e.target, e.source);
+  }
+  const reachesExternal = (start: string) => {
+    const seen = new Set([start]);
+    const stack = [start];
+    while (stack.length) {
+      for (const nx of out.get(stack.pop()!) ?? []) {
+        const k = kind.get(nx);
+        if (k === 'external') return true;
+        if ((k === 'process' || k === 'store') && !seen.has(nx)) {
+          seen.add(nx);
+          stack.push(nx);
+        }
+      }
+    }
+    return false;
+  };
+  for (const n of nodes) {
+    if (n.data.kind === 'process') {
+      if (!(out.get(n.id)?.length)) issues.set(n.id, 'Este proceso no tiene flujos de salida. Todo proceso tiene que producir una salida que llegue a una entidad externa.');
+      else if (!reachesExternal(n.id))
+        issues.set(n.id, 'Ninguna salida de este proceso llega a una entidad externa (ni directo ni pasando por otros procesos o almacenes).');
+    }
+    if (n.data.kind === 'store') {
+      if (!(out.get(n.id)?.length))
+        issues.set(
+          n.id,
+          inc.get(n.id) ? 'Nadie usa este almacén: le llegan flujos, pero ningún proceso lee de él.' : 'Este almacén no se usa: no le entra ni le sale ningún flujo.',
+        );
+    }
+  }
+  return issues;
 }

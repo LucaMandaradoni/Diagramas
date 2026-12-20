@@ -77,6 +77,15 @@ function Icon({ item, notation }: { item: PaletteItem; notation: Notation }) {
           <rect x={3} y={5} width={30} height={18} {...st} />
         </svg>
       );
+    case 'unknown':
+      return (
+        <svg viewBox="0 0 36 28">
+          <circle cx={18} cy={14} r={11} {...st} />
+          <text x={18} y={19} textAnchor="middle" fontSize={15} fontWeight={700} fill="currentColor">
+            ?
+          </text>
+        </svg>
+      );
     case 'store':
       return notation === 'gane' ? (
         <svg viewBox="0 0 36 28">

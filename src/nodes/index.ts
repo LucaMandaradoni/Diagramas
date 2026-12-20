@@ -15,6 +15,7 @@ export const nodeTypes: NodeTypes = {
   usecase: ShapeNode,
   process: ShapeNode,
   external: ShapeNode,
+  unknown: ShapeNode,
   store: ShapeNode,
   entity: ShapeNode,
   weakEntity: ShapeNode,

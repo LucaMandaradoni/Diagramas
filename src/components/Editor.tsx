@@ -41,6 +41,7 @@ import {
   type Folder,
   type NodeData,
   type NodeKind,
+  dfdIssues,
 } from '../model';
 import Palette from './Palette';
 import Inspector from './Inspector';
@@ -501,7 +502,7 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
         style: { width: `${w}px`, height: `${h}px`, transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)` },
         filter: (node: HTMLElement) => {
           const c = node.classList;
-          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle'));
+          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle') || c.contains('issue-badge'));
         },
       };
       try {
@@ -588,7 +589,14 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
     }
   }, [initialized, rf]);
 
-  const ctx = useMemo(() => ({ type, notation }), [type, notation]);
+  // Revisión del DFD: solo se recalcula cuando cambia la estructura (no al arrastrar)
+  const structKey =
+    type === 'dfd' || type === 'context'
+      ? nodes.map((n) => `${n.id}:${n.data.kind}`).join(',') + '|' + edges.map((e) => `${e.source}>${e.target}:${e.data?.kind}`).join(',')
+      : '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const issues = useMemo(() => dfdIssues(type, nodes, edges), [type, structKey]);
+  const ctx = useMemo(() => ({ type, notation, issues }), [type, notation, issues]);
 
   return (
     <DiagramContext.Provider value={ctx}>
@@ -676,6 +684,7 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
             reverseEdge={reverseEdge}
             deleteSelection={deleteSelection}
             nodeName={(id) => rf.getNode(id)?.data.label ?? '?'}
+            issues={issues}
             fromStore={(id) => (type === 'dfd' || type === 'context') && rf.getNode(id)?.data.kind === 'store'}
           />
         </div>

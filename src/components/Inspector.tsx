@@ -30,6 +30,8 @@ type Props = {
   deleteSelection: () => void;
   nodeName: (id: string) => string;
   fromStore: (id: string) => boolean;
+  /** Problemas de consistencia del DFD por nodo. */
+  issues: Map<string, string>;
 };
 
 const RULES: Record<Diagram['type'], string[]> = {
@@ -50,12 +52,15 @@ const RULES: Record<Diagram['type'], string[]> = {
     'Un único proceso (el sistema, nivel 0) rodeado de entidades externas.',
     'Todos los flujos van entre el sistema y una entidad externa, y llevan nombre. El flujo estímulo (línea doble) es el que dispara al sistema.',
     'No se muestran almacenes de datos en el diagrama de contexto.',
+    'Si no se sabe quién envía un dato, el flujo sale de un «?». El «?» nunca recibe: las salidas van a entidades externas conocidas.',
   ],
   dfd: [
     'Los flujos unen procesos, entidades externas y almacenes. Una entidad externa puede escribir o leer un almacén (datos demorados).',
     'No se permiten flujos almacén → almacén ni entidad externa → entidad externa.',
     'Lo que sale de un almacén se llama igual que lo que entra: los flujos de salida toman ese nombre solos (se puede cambiar).',
     'Flujo estímulo (línea doble): dispara la ejecución de un proceso.',
+    'Todo proceso necesita una salida que llegue a una entidad externa, y todo almacén tiene que ser leído por algún proceso. Los que no cumplen se marcan con «!».',
+    'Si el relevamiento no dice quién envía un dato, el flujo sale de un «?». El «?» nunca recibe flujos.',
     'Los procesos se identifican P1, P2, P3… (P1.1, P1.2… al descomponer) y se nombran con verbo + objeto.',
     'Cada flujo lleva un nombre (sustantivo) que describe los datos que transporta.',
     'Mantené el balanceo: los flujos de entrada/salida deben coincidir con el nivel superior.',
@@ -118,13 +123,14 @@ export default function Inspector(p: Props) {
       <aside className="inspector">
         <h3>{NODE_KINDS[d.kind].label}</h3>
         <p className="muted small">{NODE_KINDS[d.kind].help}</p>
-        <Field label="Nombre">
+        {p.issues.get(n.id) && <div className="issue-box">⚠ {p.issues.get(n.id)}</div>}
+        {d.kind !== 'unknown' && <Field label="Nombre">
           {d.kind === 'note' ? (
             <textarea rows={4} value={d.label} onChange={(e) => set({ label: e.target.value })} />
           ) : (
             <input value={d.label} onChange={(e) => set({ label: e.target.value })} />
           )}
-        </Field>
+        </Field>}
         {isClassifier && (
           <>
             <Field label="Estereotipo (sin « »)">
@@ -293,6 +299,22 @@ export default function Inspector(p: Props) {
         </Field>
       )}
       {diagram.type === 'er' && <p className="muted small">Chen y pata de gallo usan elementos distintos: conviene elegir la notación antes de empezar.</p>}
+      {(diagram.type === 'dfd' || diagram.type === 'context') && (
+        <>
+          <h4>Revisión</h4>
+          {p.issues.size === 0 ? (
+            <p className="muted small">✓ Todos los procesos llegan a una entidad externa y todos los almacenes se leen.</p>
+          ) : (
+            <ul className="rules issues">
+              {[...p.issues].map(([id, msg]) => (
+                <li key={id}>
+                  <b>{p.nodeName(id)}</b>: {msg}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
       <h4>Reglas de la notación</h4>
       <ul className="rules">
         {RULES[diagram.type].map((r, i) => (

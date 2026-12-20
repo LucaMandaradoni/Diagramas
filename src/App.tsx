@@ -61,7 +61,7 @@ function initialState(): { docs: Doc[]; folders: Folder[] } {
     pedido: 'Datos_Pedido',
     'pedido válido': 'Datos_Pedido',
     Pedidos: 'Datos_Pedido',
-    precio: 'Precio_Unitario',
+    'lista de precios': 'Producto *(1,n)',
     Productos: 'Producto',
     factura: 'Comprobante',
   };

@@ -94,13 +94,15 @@ export function sampleDiagrams(): Diagram[] {
         ['p2', 'process', 520, 220, { label: 'Facturar', number: 'P2' }],
         ['d1', 'store', 240, 300, { label: 'Pedidos', number: 'D1' }],
         ['d2', 'store', 560, 30, { label: 'Productos', number: 'D2' }],
+        ['unk', 'unknown', 820, 27],
       ],
       [
         ['cli', 'p1', 'dataFlow', { label: 'pedido' }],
         ['p1', 'd1', 'dataFlow', { label: 'pedido válido' }],
-        ['d2', 'p1', 'dataFlow', { label: 'precio' }],
+        ['d2', 'p1', 'dataFlow', { label: 'lista de precios' }],
         ['d1', 'p2', 'dataFlow', { label: 'pedido válido' }],
         ['p2', 'cli', 'dataFlow', { label: 'factura' }],
+        ['unk', 'd2', 'dataFlow', { label: 'lista de precios' }],
       ],
     ),
     build(

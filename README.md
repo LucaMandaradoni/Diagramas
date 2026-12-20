@@ -9,11 +9,19 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 | Clases | UML 2.5 | clase, clase abstracta, interfaz, enumeración, nota | asociación, asociación dirigida, agregación, composición, herencia, realización, dependencia, anclaje de nota |
 | Casos de uso | UML 2.5 | actor, caso de uso, límite del sistema, nota | asociación, «include», «extend», generalización |
 | Contexto | Yourdon/DeMarco o Gane & Sarson | sistema (proceso 0), entidad externa | flujo de datos, flujo estímulo (línea doble) |
-| DFD | Yourdon/DeMarco o Gane & Sarson | proceso (P1, P2…), entidad externa (a, b, c…), almacén de datos (D1, D2…), todos con numeración automática | flujo de datos, flujo estímulo (línea doble) |
+| DFD | Yourdon/DeMarco o Gane & Sarson | proceso (P1, P2…), entidad externa (a, b, c…), almacén de datos (D1, D2…), todos con numeración automática; origen desconocido «?» (solo envía flujos) | flujo de datos, flujo estímulo (línea doble) |
 | DER | Chen | entidad, entidad débil, relación, relación identificadora, atributo (simple, clave, clave parcial, multivaluado, derivado) | conexión con cardinalidad y participación total (línea doble) |
 | DER | Pata de gallo (Martin / IE) | entidad con columnas PK / FK | relación con cardinalidad en cada extremo, identificadora o no |
 
 La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas (sí permite entidad externa ↔ almacén, para los datos demorados), y en casos de uso no deja usar «include» entre un actor y un caso de uso.
+
+## Revisión del DFD
+
+En los DFD y diagramas de contexto se marca con «!» rojo (y se lista en el panel *Revisión*):
+- todo proceso sin una salida que llegue a una entidad externa (directo o pasando por otros procesos y almacenes);
+- todo almacén que nadie lee (no sale ningún flujo de él).
+
+El signo «?» representa una entidad externa que el relevamiento no identificó: puede enviar flujos a procesos o almacenes, pero no puede recibir ninguno.
 
 ## Carpetas y diccionario de datos
 
