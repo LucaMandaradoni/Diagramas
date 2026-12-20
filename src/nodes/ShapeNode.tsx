@@ -189,7 +189,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
 
   return (
     <div className={`shape-node kind-${data.kind} ${selected ? 'selected' : ''} ${issue ? 'has-issue' : ''}`} style={{ width: w, height: h }}>
-      <Resizer selected={!!selected} minWidth={data.kind === 'actor' ? 40 : 50} minHeight={data.kind === 'actor' ? 60 : 30} />
+      <Resizer selected={!!selected} minWidth={data.kind === 'actor' ? 40 : 50} minHeight={data.kind === 'actor' ? 60 : data.kind === 'store' ? 22 : 30} />
       <Handles />
       <svg className="shape-svg" width={w} height={h} overflow="visible">
         {shape}

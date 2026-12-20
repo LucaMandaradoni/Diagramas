@@ -11,6 +11,7 @@ import {
   mergeDictionary,
   addReferencedEntries,
   upgradeDictionary,
+  upgradeDiagram,
   uid,
   type Diagram,
   type DiagramType,
@@ -53,7 +54,7 @@ function makeDictionary(name: string, folderId: string | null, docs: Doc[]): Dic
 function initialState(): { docs: Doc[]; folders: Folder[] } {
   const docs = read<Doc[]>(STORAGE_KEY);
   const folders = read<Folder[]>(FOLDERS_KEY);
-  if (Array.isArray(docs)) return { docs: docs.map((d) => (isDictionary(d) ? upgradeDictionary(d) : d)), folders: Array.isArray(folders) ? folders : [] };
+  if (Array.isArray(docs)) return { docs: docs.map((d) => (isDictionary(d) ? upgradeDictionary(d) : upgradeDiagram(d))), folders: Array.isArray(folders) ? folders : [] };
   const f: Folder = { id: uid('f'), name: 'Ejemplos' };
   const samples: Doc[] = sampleDiagrams().map((d) => ({ ...d, folderId: f.id }));
   const dict = makeDictionary('Ejemplo: diccionario de datos', f.id, samples);
@@ -199,7 +200,7 @@ export default function App() {
         d = upgradeDictionary({ kind: 'dictionary', id: newId(), name: doc.name ?? file.name, entries: doc.entries, folderId: currentFolder, updatedAt: Date.now() });
       } else {
         if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !DIAGRAM_TYPES.some((t) => t.id === doc.type)) throw new Error('formato');
-        d = {
+        d = upgradeDiagram({
           id: newId(),
           name: doc.name ?? file.name,
           type: doc.type,
@@ -208,7 +209,7 @@ export default function App() {
           edges: doc.edges,
           folderId: currentFolder,
           updatedAt: Date.now(),
-        };
+        });
       }
       setDocs((l) => [d, ...l]);
       setCurrentId(d.id);

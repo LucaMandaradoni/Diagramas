@@ -189,7 +189,8 @@ export const NODE_KINDS: Record<NodeKind, NodeKindDef> = {
   store: {
     kind: 'store',
     label: 'Almacén de datos',
-    size: { width: 170, height: 50 },
+    // La mitad del alto de una entidad externa (70)
+    size: { width: 170, height: 35 },
     geom: 'rect',
     resizable: true,
     defaults: { label: 'Almacén', number: 'D1' },
@@ -949,4 +950,16 @@ export function dfdIssues(type: DiagramType, nodes: DNode[], edges: DEdge[]): Ma
     }
   }
   return issues;
+}
+
+/** Diagramas guardados antes: los almacenes con el alto viejo por defecto (50) pasan al nuevo (35), sin moverles el centro. */
+export function upgradeDiagram(d: Diagram): Diagram {
+  if (d.type !== 'dfd' && d.type !== 'context') return d;
+  let changed = false;
+  const nodes = d.nodes.map((n) => {
+    if (n.data.kind !== 'store' || n.height !== 50) return n;
+    changed = true;
+    return { ...n, height: 35, position: { x: n.position.x, y: n.position.y + 7.5 } };
+  });
+  return changed ? { ...d, nodes } : d;
 }
