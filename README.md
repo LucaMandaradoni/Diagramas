@@ -15,6 +15,10 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 
 La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas (sí permite entidad externa ↔ almacén, para los datos demorados), y en casos de uso no deja usar «include» entre un actor y un caso de uso.
 
+## Reconectar flechas
+
+Al seleccionar una relación aparecen dos puntas cuadradas en sus extremos: arrastrá una hasta otro elemento para cambiar el origen o el destino. La conexión nueva se valida con las mismas reglas que al crearla.
+
 ## Revisión del DFD
 
 En los DFD y diagramas de contexto se marca con «!» rojo (y se lista en el panel *Revisión*):

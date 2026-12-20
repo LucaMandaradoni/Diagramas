@@ -310,6 +310,29 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
     [rf, type, notation, edgeKind, setEdges, notify],
   );
 
+  const reconnect = useCallback(
+    (edgeId: string, end: 'source' | 'target', nodeId: string) => {
+      const e = rf.getEdge(edgeId) as DEdge | undefined;
+      if (!e?.data) return;
+      const source = end === 'source' ? nodeId : e.source;
+      const target = end === 'target' ? nodeId : e.target;
+      if (source === e.source && target === e.target) return;
+      const s = rf.getNode(source);
+      const t = rf.getNode(target);
+      if (!s || !t) return;
+      const { kind, error } = pickEdgeKind(type, notation, e.data.kind, s.data.kind, t.data.kind, source === target);
+      if (error) {
+        notify(error);
+        return;
+      }
+      if (kind !== e.data.kind) notify(`Se cambió a «${EDGE_KINDS[kind].label}» porque «${EDGE_KINDS[e.data.kind].label}» no es válida entre esos elementos.`, 'info');
+      setEdges((es) =>
+        es.map((x) => (x.id === edgeId ? { ...x, source, target, sourceHandle: null, targetHandle: null, data: { ...x.data!, kind, bend: undefined } } : x)),
+      );
+    },
+    [rf, type, notation, setEdges, notify],
+  );
+
   const connectStart = useRef<{ x: number; y: number } | null>(null);
   const handledByOnConnect = useRef(false);
 
@@ -502,7 +525,7 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
         style: { width: `${w}px`, height: `${h}px`, transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)` },
         filter: (node: HTMLElement) => {
           const c = node.classList;
-          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle') || c.contains('issue-badge'));
+          return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle') || c.contains('end-handle') || c.contains('issue-badge'));
         },
       };
       try {
@@ -596,7 +619,7 @@ function EditorInner({ diagram, onChange, theme, folders }: Props) {
       : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const issues = useMemo(() => dfdIssues(type, nodes, edges), [type, structKey]);
-  const ctx = useMemo(() => ({ type, notation, issues }), [type, notation, issues]);
+  const ctx = useMemo(() => ({ type, notation, issues, reconnect }), [type, notation, issues, reconnect]);
 
   return (
     <DiagramContext.Provider value={ctx}>

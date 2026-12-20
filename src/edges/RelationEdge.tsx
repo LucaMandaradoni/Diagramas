@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ViewportPortal, useEdges, useInternalNode, useReactFlow, type EdgeProps, type InternalNode } from '@xyflow/react';
 import { CROW_DECO, EDGE_KINDS, geomOf, type DEdge, type Deco, type NodeData, type Notation } from '../model';
 import { bendOrigin, endLabelPos, norm, route, selfLoop, type Box, type EndPoint, type Routed } from '../geometry';
@@ -89,7 +89,7 @@ function Decoration({ deco, end }: { deco: Deco; end: EndPoint }) {
 }
 
 function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) {
-  const { notation } = useDiagram();
+  const { notation, reconnect } = useDiagram();
   const sn = useInternalNode(source);
   const tn = useInternalNode(target);
   const edges = useEdges<DEdge>();
@@ -155,6 +155,30 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
     rf.updateEdgeData(id, { bend: { x: Math.round(p.x - o.x), y: Math.round(p.y - o.y) } });
   };
 
+  // Arrastre de las puntas: cambia el origen o el destino de la relación
+  const [moving, setMoving] = useState<{ end: 'source' | 'target'; p: { x: number; y: number } } | null>(null);
+  const onEndDown = (end: 'source' | 'target') => (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setMoving({ end, p: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }) });
+  };
+  const onEndMove = (e: React.PointerEvent) => {
+    if (!moving) return;
+    setMoving({ end: moving.end, p: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }) });
+  };
+  const onEndUp = (e: React.PointerEvent) => {
+    if (!moving) return;
+    const end = moving.end;
+    setMoving(null);
+    const nodeEl = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((el) => el.closest('.react-flow__node'))
+      .find((el): el is HTMLElement => !!el);
+    const nodeId = nodeEl?.dataset.id;
+    if (nodeId) reconnect?.(id, end, nodeId);
+  };
+
   if (!r || !data) return null;
   const def = EDGE_KINDS[data.kind];
 
@@ -185,6 +209,17 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
       )}
       <Decoration deco={start} end={r.source} />
       <Decoration deco={end} end={r.target} />
+      {moving && (
+        <line
+          x1={(moving.end === 'source' ? r.target : r.source).p.x}
+          y1={(moving.end === 'source' ? r.target : r.source).p.y}
+          x2={moving.p.x}
+          y2={moving.p.y}
+          style={{ stroke: 'var(--accent)' }}
+          strokeWidth={1.8}
+          strokeDasharray="6 4"
+        />
+      )}
       {selected && r.handle && (
         <ViewportPortal>
           <div
@@ -199,6 +234,25 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
             }}
             title="Arrastrá para curvar o quebrar la línea · Doble clic para volver a la forma automática"
           />
+        </ViewportPortal>
+      )}
+      {selected && reconnect && (
+        <ViewportPortal>
+          {(['source', 'target'] as const).map((end) => {
+            const p = moving?.end === end ? moving.p : r[end].p;
+            return (
+              <div
+                key={end}
+                className={`end-handle nodrag nopan ${end}`}
+                style={{ transform: `translate(-50%, -50%) translate(${p.x}px, ${p.y}px)` }}
+                onPointerDown={onEndDown(end)}
+                onPointerMove={onEndMove}
+                onPointerUp={onEndUp}
+                onPointerCancel={() => setMoving(null)}
+                title={end === 'source' ? 'Arrastrá para cambiar el origen' : 'Arrastrá para cambiar el destino'}
+              />
+            );
+          })}
         </ViewportPortal>
       )}
     </>
