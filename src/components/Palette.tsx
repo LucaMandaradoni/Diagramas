@@ -80,8 +80,7 @@ function Icon({ item, notation }: { item: PaletteItem; notation: Notation }) {
     case 'unknown':
       return (
         <svg viewBox="0 0 36 28">
-          <circle cx={18} cy={14} r={11} {...st} />
-          <text x={18} y={19} textAnchor="middle" fontSize={15} fontWeight={700} fill="currentColor">
+          <text x={18} y={22} textAnchor="middle" fontSize={24} fontWeight={700} fill="currentColor">
             ?
           </text>
         </svg>

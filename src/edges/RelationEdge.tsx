@@ -1,9 +1,9 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ViewportPortal, useEdges, useInternalNode, useReactFlow, type EdgeProps, type InternalNode } from '@xyflow/react';
 import { CROW_DECO, EDGE_KINDS, geomOf, type DEdge, type Deco, type NodeData, type Notation } from '../model';
 import { bendOrigin, endLabelPos, norm, route, selfLoop, type Box, type EndPoint, type Routed } from '../geometry';
 import { labelStore, type LabelInfo } from '../labels';
-import { useDiagram } from '../context';
+import { PortsContext, useDiagram } from '../context';
 
 const STROKE = 'var(--ink)';
 const PAPER = 'var(--paper)';
@@ -90,6 +90,7 @@ function Decoration({ deco, end }: { deco: Deco; end: EndPoint }) {
 
 function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) {
   const { notation, reconnect } = useDiagram();
+  const port = useContext(PortsContext).get(id);
   const sn = useInternalNode(source);
   const tn = useInternalNode(target);
   const edges = useEdges<DEdge>();
@@ -112,7 +113,7 @@ function RelationEdge({ id, source, target, data, selected }: EdgeProps<DEdge>) 
     } else {
       let offset = (index - (count - 1) / 2) * 22;
       if (flipped) offset = -offset; // misma referencia geométrica sin importar el sentido
-      r = route(sb, tb, data.routing ?? 'straight', offset, data.bend);
+      r = route(sb, tb, data.routing ?? 'straight', offset, data.bend, port);
     }
   }
 

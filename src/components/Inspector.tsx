@@ -54,6 +54,7 @@ const RULES: Record<Diagram['type'], string[]> = {
     'Un único proceso (el sistema, nivel 0) rodeado de entidades externas.',
     'Todos los flujos van entre el sistema y una entidad externa, y llevan nombre. El flujo estímulo (línea doble) es el que dispara al sistema.',
     'No se muestran almacenes de datos en el diagrama de contexto.',
+    'Una entidad externa repetida para evitar cruces conserva su código y lleva la esquina superior derecha tachada (se marca sola).',
     'Si no se sabe quién envía un dato, el flujo sale de un «?». El «?» nunca recibe: las salidas van a entidades externas conocidas.',
   ],
   dfd: [
@@ -61,6 +62,8 @@ const RULES: Record<Diagram['type'], string[]> = {
     'No se permiten flujos almacén → almacén ni entidad externa → entidad externa.',
     'Lo que sale de un almacén se llama igual que lo que entra: los flujos de salida toman ese nombre solos (se puede cambiar).',
     'Flujo estímulo (línea doble): dispara la ejecución de un proceso.',
+    'Toda entrada a un proceso pasa antes por una demora. Excepciones: el flujo estímulo y la consulta-respuesta (el proceso le pide algo a una entidad externa, que tiene que generarlo: hay un flujo de consulta del proceso a la entidad y otro de respuesta). Si el dato ya existía, alcanza con el flujo de consulta del proceso hacia la entidad. Los flujos que no cumplen se ven en rojo.',
+    'Para evitar cruces se pueden duplicar entidades externas y almacenes (copiar y pegar): el duplicado conserva el código y se marca solo (esquina superior derecha tachada en la entidad, línea doble entre ID y nombre en el almacén). «Reordenar» reacomoda el diagrama para que las flechas no se crucen.',
     'Todo proceso necesita una salida que llegue a una entidad externa, y todo almacén tiene que ser leído por algún proceso. Los que no cumplen se marcan con «!».',
     'Si el relevamiento no dice quién envía un dato, el flujo sale de un «?». El «?» nunca recibe flujos.',
     'Los procesos se identifican P1, P2, P3… (P1.1, P1.2… al descomponer) y se nombran con verbo + objeto.',
@@ -70,7 +73,7 @@ const RULES: Record<Diagram['type'], string[]> = {
   er: [
     'Chen: entidades (rectángulo), relaciones (rombo), atributos (elipse). La cardinalidad (1, N, M) va en el extremo de la entidad.',
     'Línea doble = participación total. Doble rectángulo / doble rombo = entidad débil / relación identificadora.',
-    'Pata de gallo: marcá PK / FK al comienzo de cada columna. Línea continua = relación identificadora; punteada = no identificadora.',
+    'Pata de gallo: marcá PK / FK al comienzo de cada columna. Línea continua = relación identificadora (es la opción por defecto); punteada = no identificadora.',
   ],
 };
 

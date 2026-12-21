@@ -55,7 +55,7 @@ function build(name: string, type: DiagramType, notation: Notation, ns: NodeSpec
 const dfd = build(
   'DFD nivel 1 – Diagramador',
   'dfd',
-  'yourdon',
+  'gane',
   [
     ['usr', 'external', 0, 350, { label: 'Usuario', number: 'a' }],
     ['p1', 'process', 330, 0, { label: 'Editar diagrama', number: 'P1' }],
@@ -74,7 +74,7 @@ const dfd = build(
     ['p1', 'usr', 'dataFlow', { label: 'vista del diagrama' }],
     ['d1', 'p2', 'dataFlow', { label: 'diagrama' }],
     ['p2', 'usr', 'dataFlow', { label: 'avisos de revisión' }],
-    ['usr', 'p3', 'dataFlow', { label: 'definición de datos' }],
+    ['usr', 'p3', 'stimulusFlow', { label: 'definición de datos' }],
     ['d1', 'p3', 'dataFlow', { label: 'diagrama' }],
     ['p3', 'd2', 'dataFlow', { label: 'diccionario' }],
     ['p3', 'usr', 'dataFlow', { label: 'reporte del diccionario' }],
@@ -95,7 +95,7 @@ const dfd = build(
 /* ------------------------------------------------------------------ */
 
 const ctxParts = contextFromDfd(dfd, 'Diagramador');
-const context: Diagram = { id: id(), name: 'Diagrama de contexto – Diagramador', type: 'context', notation: 'yourdon', ...ctxParts, updatedAt: Date.now() };
+const context: Diagram = { id: id(), name: 'Diagrama de contexto – Diagramador', type: 'context', notation: 'gane', ...ctxParts, updatedAt: Date.now() };
 // Entidades a izquierda y derecha del sistema
 for (const n of context.nodes) {
   if (n.data.label === 'Usuario') n.position = { x: -120, y: 265 };

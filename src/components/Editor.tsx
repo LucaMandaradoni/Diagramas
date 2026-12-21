@@ -23,7 +23,8 @@ import { toPng, toSvg } from 'html-to-image';
 import { nodeTypes } from '../nodes';
 import RelationEdge from '../edges/RelationEdge';
 import LabelLayer from '../edges/LabelLayer';
-import { DiagramContext } from '../context';
+import { DiagramContext, PortsContext } from '../context';
+import { autoLayout, edgePorts, nodeBox } from '../layout';
 import {
   EDGE_KINDS,
   FILE_FORMAT,
@@ -42,6 +43,8 @@ import {
   type NodeData,
   type NodeKind,
   dfdIssues,
+  dfdFlowIssues,
+  duplicateGroups,
   contextFlowsMissing,
 } from '../model';
 import Palette from './Palette';
@@ -473,8 +476,8 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
       const id = uid('n');
       map.set(n.id, id);
       const data = { ...n.data };
-      if ((type === 'dfd' && (data.kind === 'store' || data.kind === 'process')) || ((type === 'dfd' || type === 'context') && data.kind === 'external'))
-        data.number = nextNumber(all, data.kind)!;
+      // Copiar una entidad externa o una demora crea un duplicado (mismo identificador); los procesos se renumeran
+      if (type === 'dfd' && data.kind === 'process') data.number = nextNumber(all, data.kind)!;
       const copy = { ...n, id, selected: true, position: { x: n.position.x + 30, y: n.position.y + 30 }, data };
       all.push(copy);
       return copy;
@@ -561,6 +564,35 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [rf, diagram.name, type, notation]);
 
+  const [arranging, setArranging] = useState(false);
+  const rearrange = useCallback(async () => {
+    setArranging(true);
+    try {
+      const res = await autoLayout(type, notation, rf.getNodes(), rf.getEdges());
+      if (!res.improved) {
+        notify(
+          res.before.crossings || res.before.throughNodes
+            ? 'No encontré una disposición mejor que la actual.' + (type === 'dfd' || type === 'context' ? ' Probá duplicar entidades externas o almacenes (copiar y pegar) para evitar cruces.' : '')
+            : 'El diagrama ya no tiene flechas cruzadas.',
+          'info',
+        );
+        return;
+      }
+      setNodes((ns) => ns.map((n) => (res.positions.has(n.id) ? { ...n, position: res.positions.get(n.id)! } : n)));
+      setEdges((es) => es.map((e) => (e.data?.bend ? { ...e, data: { ...e.data, bend: undefined } } : e)));
+      window.setTimeout(() => rf.fitView({ padding: 0.15, duration: 300 }), 50);
+      const left = res.score.crossings;
+      notify(
+        `Reordenado: cruces ${res.before.crossings} → ${left}.` +
+          (left && (type === 'dfd' || type === 'context') ? ' Para eliminar los que quedan, duplicá la entidad externa o el almacén involucrado (copiar y pegar).' : '') +
+          ' Ctrl+Z para volver atrás.',
+        'info',
+      );
+    } finally {
+      setArranging(false);
+    }
+  }, [rf, type, notation, setNodes, setEdges, notify]);
+
   /* ---------------- Edición desde el panel de propiedades ---------------- */
   const selNodes = nodes.filter((n) => n.selected);
   const selEdges = edges.filter((e) => e.selected);
@@ -626,12 +658,13 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
   }, [initialized, rf]);
 
   // Revisión del DFD: solo se recalcula cuando cambia la estructura (no al arrastrar)
+  const numKey = type === 'dfd' || type === 'context' ? nodes.map((n) => n.data.number ?? '').join(',') : '';
   const structKey =
     type === 'dfd' || type === 'context'
       ? nodes.map((n) => `${n.id}:${n.data.kind}:${n.data.label}`).join(',') + '|' + edges.map((e) => `${e.source}>${e.target}:${e.data?.kind}:${e.data?.label}`).join(',')
       : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const issues = useMemo(() => dfdIssues(type, nodes, edges), [type, structKey]);
+  const issues = useMemo(() => dfdIssues(type, nodes, edges), [type, structKey, numKey]);
   // Coherencia entre diagrama de contexto y DFD de la misma carpeta
   const siblingKey = siblings.map((d) => `${d.id}:${d.updatedAt}`).join(',');
   const { edgeIssues, generalIssues } = useMemo(() => {
@@ -653,13 +686,18 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
             `Falta el flujo «${f.label}» (${f.dir === 'in' ? `${f.entityLabel} → sistema` : `sistema → ${f.entityLabel}`}) del diagrama de contexto «${c.name}».`,
           );
     }
+    for (const [id, msg] of dfdFlowIssues(type, nodes, edges)) edgeIssues.set(id, msg);
     return { edgeIssues, generalIssues };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, structKey, siblingKey]);
-  const ctx = useMemo(() => ({ type, notation, issues, reconnect, edgeIssues }), [type, notation, issues, reconnect, edgeIssues]);
+  }, [type, structKey, siblingKey, numKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const duplicates = useMemo(() => (type === 'dfd' || type === 'context' ? new Set(duplicateGroups(nodes).keys()) : new Set<string>()), [type, structKey, numKey]);
+  const ports = useMemo(() => edgePorts(new Map(nodes.map((n) => [n.id, nodeBox(n, notation)])), edges), [nodes, edges, notation]);
+  const ctx = useMemo(() => ({ type, notation, issues, reconnect, edgeIssues, duplicates }), [type, notation, issues, reconnect, edgeIssues, duplicates]);
 
   return (
     <DiagramContext.Provider value={ctx}>
+      <PortsContext.Provider value={ports}>
       <div className="editor">
         <div className="toolbar">
           <button onClick={undo} disabled={!hist.undo} title="Deshacer (Ctrl+Z)">
@@ -672,6 +710,11 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
           <button onClick={() => rf.fitView({ padding: 0.15, duration: 300 })} title="Ver todo el diagrama">
             ⤢ Encuadrar
           </button>
+          {type !== 'usecase' && (
+            <button onClick={rearrange} disabled={arranging} title="Reacomoda los elementos para que las flechas no se crucen ni atraviesen otros elementos">
+              {arranging ? '⏳ Reordenando…' : '⇄ Reordenar'}
+            </button>
+          )}
           <span className="sep" />
           {saveState === 'permission' ? (
             <button onClick={onReconnect} title="El navegador pide permiso otra vez para guardar en el archivo de tu PC">
@@ -769,6 +812,7 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
           />
         </div>
       </div>
+      </PortsContext.Provider>
     </DiagramContext.Provider>
   );
 }

@@ -14,24 +14,24 @@ export const DIAGRAM_TYPES: { id: DiagramType; label: string; notations: { id: N
     id: 'context',
     label: 'Diagrama de contexto',
     notations: [
-      { id: 'yourdon', label: 'Yourdon / DeMarco' },
       { id: 'gane', label: 'Gane & Sarson' },
+      { id: 'yourdon', label: 'Yourdon / DeMarco' },
     ],
   },
   {
     id: 'dfd',
     label: 'Diagrama de flujo de datos (DFD)',
     notations: [
-      { id: 'yourdon', label: 'Yourdon / DeMarco' },
       { id: 'gane', label: 'Gane & Sarson' },
+      { id: 'yourdon', label: 'Yourdon / DeMarco' },
     ],
   },
   {
     id: 'er',
     label: 'Diagrama entidad-relación (DER)',
     notations: [
-      { id: 'chen', label: 'Chen' },
       { id: 'crowsfoot', label: 'Pata de gallo (Martin / IE)' },
+      { id: 'chen', label: 'Chen' },
     ],
   },
 ];
@@ -520,7 +520,7 @@ export function edgeKindsFor(type: DiagramType, notation: Notation): EdgeKind[] 
       return ['ucAssociation', 'include', 'extend', 'ucGeneralization', 'noteAnchor'];
     case 'context':
     case 'dfd':
-      return ['dataFlow', 'stimulusFlow', 'biFlow'];
+      return ['dataFlow', 'stimulusFlow'];
     case 'er':
       return notation === 'crowsfoot' ? ['crowRel'] : ['erLine'];
   }
@@ -666,7 +666,7 @@ export function makeEdge(type: DiagramType, kind: EdgeKind, source: string, targ
   if (kind === 'crowRel') {
     data.sourceCard = 'one';
     data.targetCard = 'zeroOrMany';
-    data.identifying = false;
+    data.identifying = true; // línea continua por defecto
   }
   return { id: uid('e'), type: 'relation', source, target, data: { ...data, ...extra } };
 }
@@ -916,13 +916,48 @@ const FLOW_KINDS: EdgeKind[] = ['dataFlow', 'stimulusFlow', 'biFlow'];
  *   (directa, o pasando por otros procesos y almacenes);
  * - todo almacén tiene que ser leído por alguien (algún flujo tiene que salir de él).
  */
+/** Entidades externas y demoras repetidas en el diagrama (mismo identificador o mismo nombre). */
+export function duplicateGroups(nodes: DNode[]): Map<string, string> {
+  // nodo → id del primero de su grupo (solo para los que están repetidos)
+  const res = new Map<string, string>();
+  for (const kind of ['external', 'store'] as const) {
+    const list = nodes.filter((n) => n.data.kind === kind);
+    const parent = new Map(list.map((n) => [n.id, n.id]));
+    const find = (x: string): string => (parent.get(x) === x ? x : find(parent.get(x)!));
+    const byKey = new Map<string, string>();
+    for (const n of list) {
+      for (const key of [n.data.number?.trim() ? `#${n.data.number.trim().toLowerCase()}` : null, n.data.label.trim() ? `@${normName(n.data.label)}` : null]) {
+        if (!key) continue;
+        const other = byKey.get(key);
+        if (other) parent.set(find(n.id), find(other));
+        else byKey.set(key, n.id);
+      }
+    }
+    const size = new Map<string, number>();
+    for (const n of list) size.set(find(n.id), (size.get(find(n.id)) ?? 0) + 1);
+    for (const n of list) if ((size.get(find(n.id)) ?? 0) > 1) res.set(n.id, find(n.id));
+  }
+  return res;
+}
+
+/**
+ * Problemas de consistencia por nodo:
+ * - todo proceso necesita una salida que llegue a una entidad externa conocida
+ *   (directa, o pasando por otros procesos y almacenes);
+ * - todo almacén tiene que ser leído por alguien (algún flujo tiene que salir de él).
+ * Las entidades y demoras duplicadas cuentan como una sola.
+ */
 export function dfdIssues(type: DiagramType, nodes: DNode[], edges: DEdge[]): Map<string, string> {
   const issues = new Map<string, string>();
   if (type !== 'dfd' && type !== 'context') return issues;
+  const dup = duplicateGroups(nodes);
+  const canon = (id: string) => dup.get(id) ?? id;
   const kind = new Map(nodes.map((n) => [n.id, n.data.kind]));
   const out = new Map<string, string[]>();
   const inc = new Map<string, number>();
   const link = (a: string, b: string) => {
+    a = canon(a);
+    b = canon(b);
     out.set(a, [...(out.get(a) ?? []), b]);
     inc.set(b, (inc.get(b) ?? 0) + 1);
   };
@@ -947,20 +982,56 @@ export function dfdIssues(type: DiagramType, nodes: DNode[], edges: DEdge[]): Ma
     return false;
   };
   for (const n of nodes) {
+    const c = canon(n.id);
     if (n.data.kind === 'process') {
-      if (!(out.get(n.id)?.length)) issues.set(n.id, 'Este proceso no tiene flujos de salida. Todo proceso tiene que producir una salida que llegue a una entidad externa.');
-      else if (!reachesExternal(n.id))
+      if (!out.get(c)?.length) issues.set(n.id, 'Este proceso no tiene flujos de salida. Todo proceso tiene que producir una salida que llegue a una entidad externa.');
+      else if (!reachesExternal(c))
         issues.set(n.id, 'Ninguna salida de este proceso llega a una entidad externa (ni directo ni pasando por otros procesos o almacenes).');
     }
     if (n.data.kind === 'store') {
-      if (!(out.get(n.id)?.length))
+      if (!out.get(c)?.length)
         issues.set(
           n.id,
-          inc.get(n.id) ? 'Nadie usa este almacén: le llegan flujos, pero ningún proceso lee de él.' : 'Este almacén no se usa: no le entra ni le sale ningún flujo.',
+          inc.get(c) ? 'Nadie usa este almacén: le llegan flujos, pero ningún proceso lee de él.' : 'Este almacén no se usa: no le entra ni le sale ningún flujo.',
         );
     }
   }
   return issues;
+}
+
+/**
+ * DFD: toda entrada a un proceso pasa antes por una demora, salvo
+ * - el flujo estímulo, y
+ * - la consulta-respuesta: el proceso le pide algo a la entidad (flujo proceso → entidad)
+ *   y la entidad responde (flujo entidad → proceso).
+ */
+export function dfdFlowIssues(type: DiagramType, nodes: DNode[], edges: DEdge[]): Map<string, string> {
+  const res = new Map<string, string>();
+  if (type !== 'dfd') return res;
+  const dup = duplicateGroups(nodes);
+  const canon = (id: string) => dup.get(id) ?? id;
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const asks = new Set<string>();
+  for (const e of edges) {
+    const s = byId.get(e.source);
+    const t = byId.get(e.target);
+    if (e.data && FLOW_KINDS.includes(e.data.kind) && s?.data.kind === 'process' && t?.data.kind === 'external') asks.add(`${canon(t.id)}>${s.id}`);
+  }
+  for (const e of edges) {
+    if (!e.data || e.data.kind !== 'dataFlow') continue;
+    const s = byId.get(e.source);
+    const t = byId.get(e.target);
+    if (!s || !t || t.data.kind !== 'process' || s.id === t.id) continue;
+    const name = e.data.label?.trim() ? `«${e.data.label.trim()}»` : 'Este flujo';
+    if (s.data.kind === 'process') res.set(e.id, `${name} va de un proceso a otro: los datos tienen que pasar antes por una demora.`);
+    else if (s.data.kind === 'unknown') res.set(e.id, `${name} entra al proceso sin pasar por una demora. Si dispara el proceso, usá un flujo estímulo.`);
+    else if (s.data.kind === 'external' && !asks.has(`${canon(s.id)}>${t.id}`))
+      res.set(
+        e.id,
+        `${name} entra al proceso sin pasar por una demora. Si dispara el proceso es un flujo estímulo; si es la respuesta a una consulta, agregá el flujo de consulta del proceso hacia «${s.data.label}».`,
+      );
+  }
+  return res;
 }
 
 /** Diagramas guardados antes: los almacenes con el alto viejo por defecto (50) pasan al nuevo (35), sin moverles el centro. */

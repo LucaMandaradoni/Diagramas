@@ -122,9 +122,19 @@ export const bendOrigin = (sb: Box, tb: Box): Pt => mul(add(center(sb), center(t
  * `offset` separa relaciones paralelas entre el mismo par de nodos.
  * `bend` es el punto de curvatura elegido por el usuario (relativo a bendOrigin).
  */
-export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'curved', offset: number, bend?: Pt | null): Routed {
+export function route(
+  sb: Box,
+  tb: Box,
+  routing: 'straight' | 'orthogonal' | 'curved',
+  offset: number,
+  bend?: Pt | null,
+  shift?: { s?: Pt; t?: Pt },
+): Routed {
   const sc = center(sb);
   const tc = center(tb);
+  // Punto interior desde el que sale el rayo de cada extremo (corrido si hay puntas vecinas)
+  const sa = shift?.s ? clampInside(sb, add(sc, shift.s)) : sc;
+  const ta = shift?.t ? clampInside(tb, add(tc, shift.t)) : tc;
   const d = norm(sub(tc, sc));
   const n = perp(d);
   const origin = bendOrigin(sb, tb);
@@ -173,8 +183,8 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
     // W: punto por el que pasa la curva (su "panza")
     const w = bend ? add(origin, bend) : add(origin, mul(n, dist * 0.09 + offset * 0.8));
     const c0 = sub(mul(w, 2), origin);
-    const s = boundaryPoint(sb, sc, c0);
-    const t = boundaryPoint(tb, tc, c0);
+    const s = boundaryPoint(sb, sa, c0);
+    const t = boundaryPoint(tb, ta, c0);
     const c = sub(mul(w, 2), mul(add(s, t), 0.5));
     return {
       path: `M ${s.x} ${s.y} Q ${c.x} ${c.y} ${t.x} ${t.y}`,
@@ -189,8 +199,8 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
   if (bend) {
     // Recta con un quiebre en el punto elegido
     const w = add(origin, bend);
-    const s = boundaryPoint(sb, sc, w);
-    const t = boundaryPoint(tb, tc, w);
+    const s = boundaryPoint(sb, sa, w);
+    const t = boundaryPoint(tb, ta, w);
     return {
       path: `M ${s.x} ${s.y} L ${w.x} ${w.y} L ${t.x} ${t.y}`,
       source: { p: s, dir: norm(sub(s, w)) },
@@ -202,8 +212,8 @@ export function route(sb: Box, tb: Box, routing: 'straight' | 'orthogonal' | 'cu
   }
 
   // Recta: desplazamos ambos centros en paralelo si hay varias relaciones
-  const so = clampInside(sb, add(sc, mul(n, offset)));
-  const to = clampInside(tb, add(tc, mul(n, offset)));
+  const so = clampInside(sb, add(sa, mul(n, offset)));
+  const to = clampInside(tb, add(ta, mul(n, offset)));
   const s = boundaryPoint(sb, so, to);
   const t = boundaryPoint(tb, to, so);
   const mid = mul(add(s, t), 0.5);
@@ -238,4 +248,88 @@ export function endLabelPos(e: EndPoint, side: 1 | -1 = 1): Pt {
   const out = mul(e.dir, -1);
   const n = perp(out);
   return add(add(e.p, mul(out, 20)), mul(n, 13 * side));
+}
+
+/* ------------------------------------------------------------------ */
+/* Separación de las puntas que llegan a un mismo elemento             */
+/* ------------------------------------------------------------------ */
+
+export type PortEdge = { id: string; source: string; target: string; routing: 'straight' | 'orthogonal' | 'curved'; bend?: Pt | null; offset: number };
+export type Ports = Map<string, { s?: Pt; t?: Pt }>;
+
+const GAP = 18; // separación entre puntas vecinas (px)
+
+/**
+ * Si varias relaciones llegan a un elemento casi por el mismo lugar, sus puntas se encimarían.
+ * Calcula, para cada extremo, un corrimiento perpendicular que las reparte a lo largo del borde,
+ * ordenadas según la dirección de la que vienen (así no se cruzan cerca del elemento).
+ */
+export function computePorts(boxes: Map<string, Box>, edges: PortEdge[]): Ports {
+  const ports: Ports = new Map();
+  type Slot = { other: string; angle: number; dir: Pt; ends: { id: string; end: 's' | 't' }[] };
+  const byNode = new Map<string, Map<string, Slot>>();
+  for (const e of edges) {
+    if (e.source === e.target || e.routing === 'orthogonal') continue;
+    const sb = boxes.get(e.source);
+    const tb = boxes.get(e.target);
+    if (!sb || !tb) continue;
+    const sc = center(sb);
+    const tc = center(tb);
+    const origin = bendOrigin(sb, tb);
+    let refS: Pt = tc;
+    let refT: Pt = sc;
+    if (e.bend) refS = refT = add(origin, e.bend);
+    else if (e.routing === 'curved') {
+      const n = perp(norm(sub(tc, sc)));
+      const w = add(origin, mul(n, len(sub(tc, sc)) * 0.09 + e.offset * 0.8));
+      refS = refT = sub(mul(w, 2), origin);
+    }
+    for (const [node, other, ref, end] of [
+      [e.source, e.target, refS, 's'],
+      [e.target, e.source, refT, 't'],
+    ] as const) {
+      const b = boxes.get(node)!;
+      const d = norm(sub(ref, center(b)));
+      const m = byNode.get(node) ?? new Map<string, Slot>();
+      const slot = m.get(other) ?? { other, angle: Math.atan2(d.y, d.x), dir: d, ends: [] };
+      slot.ends.push({ id: e.id, end });
+      m.set(other, slot);
+      byNode.set(node, m);
+    }
+  }
+  for (const [node, m] of byNode) {
+    const slots = [...m.values()].sort((a, b) => a.angle - b.angle);
+    if (slots.length < 2) continue;
+    const b = boxes.get(node)!;
+    const c = center(b);
+    const radius = (s: Slot) => len(sub(boundaryPoint(b, c, add(c, s.dir)), c)) || Math.min(b.w, b.h) / 2;
+    // Agrupar vecinos cercanos (recorrido circular)
+    const close = (a: Slot, z: Slot) => {
+      let da = Math.abs(z.angle - a.angle);
+      if (da > Math.PI) da = 2 * Math.PI - da;
+      return da * Math.min(radius(a), radius(z)) < GAP;
+    };
+    let start = 0;
+    for (let i = 0; i < slots.length; i++) if (!close(slots[(i - 1 + slots.length) % slots.length], slots[i])) {
+      start = i;
+      break;
+    }
+    const ordered = [...slots.slice(start), ...slots.slice(0, start)];
+    const clusters: Slot[][] = [];
+    for (const s of ordered) {
+      const last = clusters[clusters.length - 1];
+      if (last && close(last[last.length - 1], s)) last.push(s);
+      else clusters.push([s]);
+    }
+    for (const cl of clusters) {
+      if (cl.length < 2) continue;
+      const mean = norm(cl.reduce((acc, s) => add(acc, s.dir), { x: 0, y: 0 }));
+      const p = perp(mean);
+      cl.forEach((s, i) => {
+        const shift = mul(p, (i - (cl.length - 1) / 2) * GAP);
+        for (const { id, end } of s.ends) ports.set(id, { ...ports.get(id), [end]: shift });
+      });
+    }
+  }
+  return ports;
 }

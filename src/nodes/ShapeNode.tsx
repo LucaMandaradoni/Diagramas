@@ -10,8 +10,9 @@ const SN = { strokeWidth: 1.5, style: { stroke: 'var(--ink)', fill: 'none' } };
 const PAPER = { style: { fill: 'var(--paper)', stroke: 'none' } };
 
 function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
-  const { notation, issues } = useDiagram();
+  const { notation, issues, duplicates } = useDiagram();
   const issue = issues?.get(id);
+  const dup = !!duplicates?.has(id);
   const def = NODE_KINDS[data.kind];
   const w = width ?? def.size?.width ?? 120;
   const h = height ?? def.size?.height ?? 60;
@@ -98,14 +99,24 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       break;
     }
     case 'external': {
-      shape = gane ? (
-        <>
-          <rect x={5} y={5} width={w - 5} height={h - 5} style={{ fill: 'var(--shadow)' }} />
-          <rect x={0.75} y={0.75} width={w - 6} height={h - 6} {...S} />
-        </>
-      ) : (
-        <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} {...S} />
-      );
+      {
+        // Duplicada: esquina superior derecha tachada (forma un pequeño triángulo)
+        const right = gane ? w - 5.25 : w - 0.75;
+        const k = 14;
+        const mark = dup && <line x1={right - k} y1={0.75} x2={right} y2={0.75 + k} {...SN} />;
+        shape = gane ? (
+          <>
+            <rect x={5} y={5} width={w - 5} height={h - 5} style={{ fill: 'var(--shadow)' }} />
+            <rect x={0.75} y={0.75} width={w - 6} height={h - 6} {...S} />
+            {mark}
+          </>
+        ) : (
+          <>
+            <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} {...S} />
+            {mark}
+          </>
+        );
+      }
       labelBox = gane ? { left: 0, top: 0, right: 5, bottom: 5 } : { inset: 0 };
       labelStyle = { fontWeight: 600 };
       // Identificador de la entidad (a, b, c…) en la esquina inferior derecha
@@ -121,8 +132,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
       const r = Math.min(w, h) / 2 - 1;
       shape = (
         <>
-          <circle cx={w / 2} cy={h / 2} r={r} {...S} strokeDasharray="4 3" />
-          <text x={w / 2} y={h / 2} dy="0.36em" textAnchor="middle" fontSize={r * 1.25} fontWeight={700} style={{ fill: 'var(--ink)' }}>
+          <text x={w / 2} y={h / 2} dy="0.36em" textAnchor="middle" fontSize={r * 1.7} fontWeight={700} style={{ fill: 'var(--ink)' }}>
             ?
           </text>
         </>
@@ -136,6 +146,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
             <rect x={0} y={0} width={w} height={h} {...PAPER} />
             <path d={`M${w} 0.75 H0.75 V${h - 0.75} H${w}`} {...SN} />
             <line x1={40} y1={0.75} x2={40} y2={h - 0.75} {...S} />
+            {dup && <line x1={44} y1={0.75} x2={44} y2={h - 0.75} {...S} />}
           </>
         );
         extra = (
@@ -143,7 +154,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
             <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="D?" />
           </div>
         );
-        labelBox = { left: 44, right: 4, top: 0, bottom: 0 };
+        labelBox = { left: dup ? 48 : 44, right: 4, top: 0, bottom: 0 };
       } else {
         // Yourdon / DeMarco: dos líneas paralelas; el identificador va a la izquierda separado por una línea
         shape = (
@@ -152,6 +163,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
             <line x1={0} y1={0.75} x2={w} y2={0.75} {...S} />
             <line x1={0} y1={h - 0.75} x2={w} y2={h - 0.75} {...S} />
             <line x1={40} y1={0.75} x2={40} y2={h - 0.75} {...S} />
+            {dup && <line x1={44} y1={0.75} x2={44} y2={h - 0.75} {...S} />}
           </>
         );
         extra = (
@@ -159,7 +171,7 @@ function ShapeNode({ id, data, selected, width, height }: NodeProps<DNode>) {
             <EditableText nodeId={id} field="number" value={data.number ?? ''} multiline={false} placeholder="D?" />
           </div>
         );
-        labelBox = { left: 44, right: 4, top: 0, bottom: 0 };
+        labelBox = { left: dup ? 48 : 44, right: 4, top: 0, bottom: 0 };
       }
       break;
     }

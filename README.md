@@ -8,10 +8,10 @@ Editor web de diagramas de desarrollo de software. Las relaciones quedan **ancla
 |---|---|---|---|
 | Clases | UML 2.5 | clase, clase abstracta, interfaz, enumeración, nota | asociación, asociación dirigida, agregación, composición, herencia, realización, dependencia, anclaje de nota |
 | Casos de uso | UML 2.5 | actor, caso de uso, límite del sistema, nota | asociación, «include», «extend», generalización |
-| Contexto | Yourdon/DeMarco o Gane & Sarson | sistema (proceso 0), entidad externa | flujo de datos, flujo estímulo (línea doble) |
-| DFD | Yourdon/DeMarco o Gane & Sarson | proceso (P1, P2…), entidad externa (a, b, c…), almacén de datos (D1, D2…), todos con numeración automática; origen desconocido «?» (solo envía flujos) | flujo de datos, flujo estímulo (línea doble) |
+| Contexto | Gane & Sarson (por defecto) o Yourdon/DeMarco | sistema (proceso 0), entidad externa | flujo de datos, flujo estímulo (línea doble) |
+| DFD | Gane & Sarson (por defecto) o Yourdon/DeMarco | proceso (P1, P2…), entidad externa (a, b, c…), almacén de datos (D1, D2…), todos con numeración automática; origen desconocido «?» (solo envía flujos) | flujo de datos, flujo estímulo (línea doble) |
 | DER | Chen | entidad, entidad débil, relación, relación identificadora, atributo (simple, clave, clave parcial, multivaluado, derivado) | conexión con cardinalidad y participación total (línea doble) |
-| DER | Pata de gallo (Martin / IE) | entidad con columnas PK / FK | relación con cardinalidad en cada extremo, identificadora o no |
+| DER | Pata de gallo (Martin / IE), por defecto | entidad con columnas PK / FK | relación con cardinalidad en cada extremo; por defecto identificadora (línea continua), o no identificadora (punteada) |
 
 La app valida las reglas de cada notación al conectar. Por ejemplo, en un DFD no deja unir dos almacenes ni dos entidades externas (sí permite entidad externa ↔ almacén, para los datos demorados), y en casos de uso no deja usar «include» entre un actor y un caso de uso.
 
@@ -35,6 +35,10 @@ En los DFD y diagramas de contexto se marca con «!» rojo (y se lista en el pan
 - todo proceso sin una salida que llegue a una entidad externa (directo o pasando por otros procesos y almacenes);
 - todo almacén que nadie lee (no sale ningún flujo de él).
 
+Los flujos que entran a un proceso sin pasar por una demora se ven en rojo. Las únicas entradas directas permitidas son el **flujo estímulo** y la **consulta-respuesta**: el proceso le pide algo a una entidad externa que tiene que generarlo, así que hay un flujo de consulta del proceso hacia la entidad y uno de respuesta de vuelta. Si el dato ya existía antes de la consulta, alcanza con el flujo de consulta.
+
+**Duplicados.** Para que los flujos no se crucen se pueden repetir entidades externas y almacenes (copiar y pegar conserva el código). La app los detecta sola (mismo código o mismo nombre) y los marca como manda la notación: la entidad duplicada lleva la esquina superior derecha tachada y el almacén duplicado, doble la línea entre el ID y el nombre.
+
 Además, en una misma carpeta:
 - todo flujo del diagrama de contexto tiene que estar en el DFD (mismo nombre, misma entidad y mismo sentido). Si falta, el nombre del flujo se ve en rojo en el contexto, y el DFD lo lista en *Revisión*;
 - al crear un **diagrama de contexto** se puede armar solo a partir del DFD (es su nivel 0: el sistema, las mismas entidades externas y sus flujos);
@@ -54,6 +58,8 @@ El signo «?» representa una entidad externa que el relevamiento no identificó
 - Para sacar una flecha, arrastrá desde el borde de un elemento (se resalta al pasar el mouse) y soltá sobre cualquier parte del otro. Arrastrando desde el centro, el elemento se mueve junto con sus flechas.
 - Doble clic sobre cualquier texto para editarlo en el lugar. También se edita desde el panel de propiedades.
 - Las relaciones paralelas entre los mismos elementos se separan solas. También hay relaciones reflexivas.
+- Las puntas de las flechas que llegan a un mismo elemento por el mismo lado se reparten a lo largo del borde, para que no se encimen.
+- **Reordenar** (barra de arriba; contexto, DFD, clases y DER): prueba varias disposiciones automáticas (ELK) y las mejora moviendo elementos de a uno, buscando que ninguna flecha cruce, toque o atraviese a otra o a un elemento. Evalúa las flechas tal como se dibujan. Si quedan cruces en un DFD, avisa para que dupliques la entidad o el almacén involucrado. Se deshace con Ctrl+Z.
 - Trazado recto, ortogonal o curvo para cada relación. Al seleccionar una relación aparece un punto que se arrastra para curvarla o quebrarla (doble clic lo resetea).
 - Las etiquetas de las relaciones se acomodan solas para no superponerse y se editan con doble clic.
 - Tema claro y oscuro.
