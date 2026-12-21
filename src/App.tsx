@@ -9,7 +9,6 @@ import {
   diagramTypeLabel,
   isDictionary,
   mergeDictionary,
-  addReferencedEntries,
   upgradeDictionary,
   upgradeDiagram,
   syncStoreFlows,
@@ -24,7 +23,6 @@ import {
   type Folder,
   type Notation,
 } from './model';
-import { sampleDiagrams } from './samples';
 import {
   DISK_SUPPORTED,
   docToJson,
@@ -73,42 +71,12 @@ function makeDictionary(name: string, folderId: string | null, docs: Doc[]): Dic
   return { kind: 'dictionary', id: newId(), name, folderId, entries, updatedAt: Date.now() };
 }
 
-/** Primera vez: una carpeta «Ejemplos» con un diagrama de cada tipo y un diccionario. */
+/** Lo guardado en el navegador (la primera vez arranca vacío). */
 function initialState(): { docs: Doc[]; folders: Folder[] } {
   const docs = read<Doc[]>(STORAGE_KEY);
   const folders = read<Folder[]>(FOLDERS_KEY);
   if (Array.isArray(docs)) return { docs: docs.map((d) => (isDictionary(d) ? upgradeDictionary(d) : upgradeDiagram(d))), folders: Array.isArray(folders) ? folders : [] };
-  const f: Folder = { id: uid('f'), name: 'Ejemplos' };
-  const samples: Doc[] = sampleDiagrams().map((d) => ({ ...d, folderId: f.id }));
-  const dict = makeDictionary('Ejemplo: diccionario de datos', f.id, samples);
-  const content: Record<string, string> = {
-    pedido: 'Datos_Pedido',
-    'pedido válido': 'Datos_Pedido',
-    Pedidos: 'Datos_Pedido',
-    'lista de precios': 'Producto *(1,n)',
-    Productos: 'Producto',
-    factura: 'Comprobante',
-  };
-  for (const e of dict.entries) e.composition = content[e.name] ?? '';
-  dict.entries.push(
-    ...([
-      ['Datos_Pedido', 'estructura', 'Número_Pedido\nFecha_Pedido\nCódigo_Cliente\nArtículo_Pedido *(1,n)\n(Observaciones)', 'Lo que el cliente encarga en cada compra.'],
-      ['Artículo_Pedido', 'estructura', 'Código_Artículo\nCantidad', ''],
-      ['Producto', 'estructura', 'Código_Artículo\nDescripción_Artículo\nPrecio_Unitario', ''],
-      ['Comprobante', 'estructura', 'Tipo_Factura\nNúmero_Factura\nFecha_Factura\nArtículo_Pedido *(1,n)\n[ CUIT_Cliente / DNI_Cliente ]\nImporte_Total', ''],
-      ['Número_Pedido', 'elemento', 'numérico 8', ''],
-      ['Fecha_Pedido', 'elemento', 'fecha (dd/mm/aaaa)', ''],
-      ['Código_Cliente', 'elemento', 'numérico 6', ''],
-      ['Observaciones', 'elemento', 'carácter 200', ''],
-      ['Código_Artículo', 'elemento', 'alfanumérico 10', ''],
-      ['Cantidad', 'elemento', 'numérico 4 (mayor a 0)', ''],
-      ['Descripción_Artículo', 'elemento', 'carácter 60', ''],
-      ['Precio_Unitario', 'elemento', 'numérico 10,2', ''],
-      ['Tipo_Factura', 'elemento', 'carácter 1 (A/B/C)', ''],
-    ] as const).map(([name, type, composition, description]) => ({ id: uid('dd'), name, type, composition, description, where: [], fromDiagrams: false })),
-  );
-  dict.entries = addReferencedEntries(dict.entries).entries;
-  return { docs: [...samples, dict], folders: [f] };
+  return { docs: [], folders: [] };
 }
 
 /** Convierte el contenido de un archivo .json en un diagrama o diccionario (o lanza error). */

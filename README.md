@@ -84,3 +84,7 @@ Estructura:
 ## Publicación
 
 Con cada push a `main`, el workflow `.github/workflows/pages.yml` publica la app en GitHub Pages. Para que funcione, activá Pages en *Settings → Pages → Source: GitHub Actions*. En repositorios privados, Pages requiere un plan pago de GitHub.
+
+## Ejemplo: la propia app diagramada
+
+`ejemplos/Diagramador.carpeta.json` es una carpeta con todos los diagramas del Diagramador (contexto, DFD, casos de uso, clases UML, DER en Chen y pata de gallo, y el diccionario de datos completo). Se abre con «Abrir archivo…». La genera `scripts/proyecto-diagramador.ts`.

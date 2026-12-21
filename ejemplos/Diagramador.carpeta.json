@@ -1,0 +1,2486 @@
+{
+  "format": "diagramador/v1",
+  "kind": "folder",
+  "name": "Diagramador",
+  "docs": [
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "Diagrama de contexto – Diagramador",
+      "type": "context",
+      "notation": "yourdon",
+      "nodes": [
+        {
+          "id": "n_9yf81outjg",
+          "type": "process",
+          "position": {
+            "x": 340,
+            "y": 215
+          },
+          "data": {
+            "kind": "process",
+            "label": "Diagramador",
+            "number": "0"
+          },
+          "width": 170,
+          "height": 170
+        },
+        {
+          "id": "n_1yi2qnltjg",
+          "type": "external",
+          "position": {
+            "x": -120,
+            "y": 265
+          },
+          "data": {
+            "kind": "external",
+            "label": "Usuario",
+            "number": "a"
+          },
+          "width": 140,
+          "height": 70
+        },
+        {
+          "id": "n_54xwreqtjg",
+          "type": "external",
+          "position": {
+            "x": 840,
+            "y": 265
+          },
+          "data": {
+            "kind": "external",
+            "label": "Sistema de archivos de la PC",
+            "number": "b"
+          },
+          "width": 160,
+          "height": 70
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_hzxhdqltjg",
+          "type": "relation",
+          "source": "n_1yi2qnltjg",
+          "target": "n_9yf81outjg",
+          "data": {
+            "kind": "stimulusFlow",
+            "routing": "curved",
+            "label": "acción de edición"
+          }
+        },
+        {
+          "id": "e_83g8ewetjg",
+          "type": "relation",
+          "source": "n_9yf81outjg",
+          "target": "n_1yi2qnltjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "vista del diagrama"
+          }
+        },
+        {
+          "id": "e_e81m3xitjg",
+          "type": "relation",
+          "source": "n_9yf81outjg",
+          "target": "n_1yi2qnltjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "avisos de revisión"
+          }
+        },
+        {
+          "id": "e_0avcp1wtjg",
+          "type": "relation",
+          "source": "n_1yi2qnltjg",
+          "target": "n_9yf81outjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "definición de datos"
+          }
+        },
+        {
+          "id": "e_foj86rbtjg",
+          "type": "relation",
+          "source": "n_9yf81outjg",
+          "target": "n_1yi2qnltjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "reporte del diccionario"
+          }
+        },
+        {
+          "id": "e_iqo5kzztjg",
+          "type": "relation",
+          "source": "n_1yi2qnltjg",
+          "target": "n_9yf81outjg",
+          "data": {
+            "kind": "stimulusFlow",
+            "routing": "curved",
+            "label": "pedido de exportación"
+          }
+        },
+        {
+          "id": "e_3jg3ecztjg",
+          "type": "relation",
+          "source": "n_9yf81outjg",
+          "target": "n_1yi2qnltjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo exportado"
+          }
+        },
+        {
+          "id": "e_lho2kbztjg",
+          "type": "relation",
+          "source": "n_9yf81outjg",
+          "target": "n_54xwreqtjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo de proyecto"
+          }
+        },
+        {
+          "id": "e_1gbm0fztjg",
+          "type": "relation",
+          "source": "n_54xwreqtjg",
+          "target": "n_9yf81outjg",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo abierto"
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "DFD nivel 1 – Diagramador",
+      "type": "dfd",
+      "notation": "yourdon",
+      "nodes": [
+        {
+          "id": "n_aw2ky7gtjf",
+          "type": "external",
+          "position": {
+            "x": 0,
+            "y": 350
+          },
+          "data": {
+            "kind": "external",
+            "label": "Usuario",
+            "number": "a"
+          },
+          "width": 140,
+          "height": 70
+        },
+        {
+          "id": "n_yjlkeg3tjf",
+          "type": "process",
+          "position": {
+            "x": 330,
+            "y": 0
+          },
+          "data": {
+            "kind": "process",
+            "label": "Editar diagrama",
+            "number": "P1"
+          },
+          "width": 130,
+          "height": 130
+        },
+        {
+          "id": "n_ejlmsz5tjf",
+          "type": "process",
+          "position": {
+            "x": 330,
+            "y": 230
+          },
+          "data": {
+            "kind": "process",
+            "label": "Revisar consistencia",
+            "number": "P2"
+          },
+          "width": 130,
+          "height": 130
+        },
+        {
+          "id": "n_fid8f9etjf",
+          "type": "process",
+          "position": {
+            "x": 330,
+            "y": 460
+          },
+          "data": {
+            "kind": "process",
+            "label": "Exportar",
+            "number": "P4"
+          },
+          "width": 130,
+          "height": 130
+        },
+        {
+          "id": "n_osu5rmqtjf",
+          "type": "process",
+          "position": {
+            "x": 330,
+            "y": 690
+          },
+          "data": {
+            "kind": "process",
+            "label": "Gestionar diccionario de datos",
+            "number": "P3"
+          },
+          "width": 140,
+          "height": 140
+        },
+        {
+          "id": "n_fb3mxdetjf",
+          "type": "store",
+          "position": {
+            "x": 680,
+            "y": 200
+          },
+          "data": {
+            "kind": "store",
+            "label": "Diagramas",
+            "number": "D1"
+          },
+          "width": 170,
+          "height": 35
+        },
+        {
+          "id": "n_7cpnflutjf",
+          "type": "store",
+          "position": {
+            "x": 680,
+            "y": 600
+          },
+          "data": {
+            "kind": "store",
+            "label": "Diccionarios",
+            "number": "D2"
+          },
+          "width": 170,
+          "height": 35
+        },
+        {
+          "id": "n_vt3avphtjf",
+          "type": "process",
+          "position": {
+            "x": 1000,
+            "y": 370
+          },
+          "data": {
+            "kind": "process",
+            "label": "Guardar y abrir en la PC",
+            "number": "P5"
+          },
+          "width": 130,
+          "height": 130
+        },
+        {
+          "id": "n_6nwa9xatjf",
+          "type": "external",
+          "position": {
+            "x": 1300,
+            "y": 400
+          },
+          "data": {
+            "kind": "external",
+            "label": "Sistema de archivos de la PC",
+            "number": "b"
+          },
+          "width": 160,
+          "height": 70
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_7ui4wm4tjg",
+          "type": "relation",
+          "source": "n_aw2ky7gtjf",
+          "target": "n_yjlkeg3tjf",
+          "data": {
+            "kind": "stimulusFlow",
+            "routing": "curved",
+            "label": "acción de edición"
+          }
+        },
+        {
+          "id": "e_3kvmr55tjg",
+          "type": "relation",
+          "source": "n_yjlkeg3tjf",
+          "target": "n_fb3mxdetjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_6xabui4tjg",
+          "type": "relation",
+          "source": "n_fb3mxdetjf",
+          "target": "n_yjlkeg3tjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_zyo137ktjg",
+          "type": "relation",
+          "source": "n_yjlkeg3tjf",
+          "target": "n_aw2ky7gtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "vista del diagrama"
+          }
+        },
+        {
+          "id": "e_ilqlcvdtjg",
+          "type": "relation",
+          "source": "n_fb3mxdetjf",
+          "target": "n_ejlmsz5tjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_bs2bdtgtjg",
+          "type": "relation",
+          "source": "n_ejlmsz5tjf",
+          "target": "n_aw2ky7gtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "avisos de revisión"
+          }
+        },
+        {
+          "id": "e_yp469titjg",
+          "type": "relation",
+          "source": "n_aw2ky7gtjf",
+          "target": "n_osu5rmqtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "definición de datos"
+          }
+        },
+        {
+          "id": "e_8jfqc9htjg",
+          "type": "relation",
+          "source": "n_fb3mxdetjf",
+          "target": "n_osu5rmqtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_ana639ltjg",
+          "type": "relation",
+          "source": "n_osu5rmqtjf",
+          "target": "n_7cpnflutjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diccionario"
+          }
+        },
+        {
+          "id": "e_u0jve00tjg",
+          "type": "relation",
+          "source": "n_osu5rmqtjf",
+          "target": "n_aw2ky7gtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "reporte del diccionario"
+          }
+        },
+        {
+          "id": "e_qeswb6etjg",
+          "type": "relation",
+          "source": "n_aw2ky7gtjf",
+          "target": "n_fid8f9etjf",
+          "data": {
+            "kind": "stimulusFlow",
+            "routing": "curved",
+            "label": "pedido de exportación"
+          }
+        },
+        {
+          "id": "e_drwol6rtjg",
+          "type": "relation",
+          "source": "n_fb3mxdetjf",
+          "target": "n_fid8f9etjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_xsmgc4ytjg",
+          "type": "relation",
+          "source": "n_7cpnflutjf",
+          "target": "n_fid8f9etjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diccionario"
+          }
+        },
+        {
+          "id": "e_1ys1ckttjg",
+          "type": "relation",
+          "source": "n_fid8f9etjf",
+          "target": "n_aw2ky7gtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo exportado"
+          }
+        },
+        {
+          "id": "e_x70o9wmtjg",
+          "type": "relation",
+          "source": "n_fb3mxdetjf",
+          "target": "n_vt3avphtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        },
+        {
+          "id": "e_9dxk6rztjg",
+          "type": "relation",
+          "source": "n_7cpnflutjf",
+          "target": "n_vt3avphtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diccionario"
+          }
+        },
+        {
+          "id": "e_r1i2u37tjg",
+          "type": "relation",
+          "source": "n_vt3avphtjf",
+          "target": "n_6nwa9xatjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo de proyecto"
+          }
+        },
+        {
+          "id": "e_dhr9ofhtjg",
+          "type": "relation",
+          "source": "n_6nwa9xatjf",
+          "target": "n_vt3avphtjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "archivo abierto"
+          }
+        },
+        {
+          "id": "e_o8iao0utjg",
+          "type": "relation",
+          "source": "n_vt3avphtjf",
+          "target": "n_fb3mxdetjf",
+          "data": {
+            "kind": "dataFlow",
+            "routing": "curved",
+            "label": "diagrama"
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "Casos de uso – Diagramador",
+      "type": "usecase",
+      "notation": "uml",
+      "nodes": [
+        {
+          "id": "n_56gqldytjg",
+          "type": "boundary",
+          "position": {
+            "x": 200,
+            "y": 0
+          },
+          "data": {
+            "kind": "boundary",
+            "label": "Diagramador"
+          },
+          "width": 620,
+          "height": 820,
+          "zIndex": -1
+        },
+        {
+          "id": "n_9pc1tzqtjh",
+          "type": "actor",
+          "position": {
+            "x": 40,
+            "y": 330
+          },
+          "data": {
+            "kind": "actor",
+            "label": "Usuario"
+          },
+          "width": 80,
+          "height": 110
+        },
+        {
+          "id": "n_fisg2sqtjh",
+          "type": "actor",
+          "position": {
+            "x": 900,
+            "y": 600
+          },
+          "data": {
+            "kind": "actor",
+            "label": "Sistema de archivos"
+          },
+          "width": 60,
+          "height": 110
+        },
+        {
+          "id": "n_8g6r4cctjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 50
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Crear diagrama"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_vpszhq5tjh",
+          "type": "usecase",
+          "position": {
+            "x": 560,
+            "y": 50
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Armar contexto desde el DFD"
+          },
+          "width": 210,
+          "height": 64
+        },
+        {
+          "id": "n_fgbsza6tjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 150
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Editar diagrama"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_95mida5tjh",
+          "type": "usecase",
+          "position": {
+            "x": 560,
+            "y": 150
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Conectar elementos"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_fdpwquvtjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 260
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Revisar consistencia"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_bqnj578tjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 370
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Completar diccionario de datos"
+          },
+          "width": 210,
+          "height": 64
+        },
+        {
+          "id": "n_6u17uc0tjh",
+          "type": "usecase",
+          "position": {
+            "x": 560,
+            "y": 370
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Generar entradas desde el DFD"
+          },
+          "width": 210,
+          "height": 64
+        },
+        {
+          "id": "n_ae12z51tjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 480
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Exportar imagen"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_zut2x03tjh",
+          "type": "usecase",
+          "position": {
+            "x": 560,
+            "y": 480
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Exportar diccionario"
+          },
+          "width": 190,
+          "height": 64
+        },
+        {
+          "id": "n_i2jke4dtjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 600
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Guardar carpeta en la PC"
+          },
+          "width": 210,
+          "height": 64
+        },
+        {
+          "id": "n_z2gnn71tjh",
+          "type": "usecase",
+          "position": {
+            "x": 560,
+            "y": 600
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Abrir carpeta de la PC"
+          },
+          "width": 200,
+          "height": 64
+        },
+        {
+          "id": "n_cdbj35dtjh",
+          "type": "usecase",
+          "position": {
+            "x": 260,
+            "y": 710
+          },
+          "data": {
+            "kind": "usecase",
+            "label": "Organizar en carpetas"
+          },
+          "width": 190,
+          "height": 64
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_q151xgstjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_8g6r4cctjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_mccubj0tjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_fgbsza6tjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_hhiuci3tjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_fdpwquvtjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_0p78e2etjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_bqnj578tjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_orh2guftjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_ae12z51tjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_iu38ezbtjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_i2jke4dtjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_ym10l3dtjh",
+          "type": "relation",
+          "source": "n_9pc1tzqtjh",
+          "target": "n_cdbj35dtjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_jd6np70tjh",
+          "type": "relation",
+          "source": "n_vpszhq5tjh",
+          "target": "n_8g6r4cctjh",
+          "data": {
+            "kind": "extend",
+            "routing": "straight",
+            "label": "«extend»"
+          }
+        },
+        {
+          "id": "e_hh87an4tjh",
+          "type": "relation",
+          "source": "n_fgbsza6tjh",
+          "target": "n_95mida5tjh",
+          "data": {
+            "kind": "include",
+            "routing": "straight",
+            "label": "«include»"
+          }
+        },
+        {
+          "id": "e_xahq1i6tjh",
+          "type": "relation",
+          "source": "n_bqnj578tjh",
+          "target": "n_6u17uc0tjh",
+          "data": {
+            "kind": "include",
+            "routing": "straight",
+            "label": "«include»"
+          }
+        },
+        {
+          "id": "e_vq5tccetjh",
+          "type": "relation",
+          "source": "n_zut2x03tjh",
+          "target": "n_bqnj578tjh",
+          "data": {
+            "kind": "extend",
+            "routing": "straight",
+            "label": "«extend»"
+          }
+        },
+        {
+          "id": "e_cierui1tjh",
+          "type": "relation",
+          "source": "n_z2gnn71tjh",
+          "target": "n_i2jke4dtjh",
+          "data": {
+            "kind": "extend",
+            "routing": "straight",
+            "label": "«extend»"
+          }
+        },
+        {
+          "id": "e_a8cgzrrtjh",
+          "type": "relation",
+          "source": "n_i2jke4dtjh",
+          "target": "n_fisg2sqtjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_2z3tcgjtjh",
+          "type": "relation",
+          "source": "n_z2gnn71tjh",
+          "target": "n_fisg2sqtjh",
+          "data": {
+            "kind": "ucAssociation",
+            "routing": "straight",
+            "label": ""
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "Clases UML – Diagramador",
+      "type": "class",
+      "notation": "uml",
+      "nodes": [
+        {
+          "id": "n_nrq9yq6tjh",
+          "type": "class",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "data": {
+            "kind": "class",
+            "label": "Carpeta",
+            "attributes": "- id: String\n- nombre: String\n- carpetaPC: String [0..1]",
+            "methods": "+ vincularConPC(): void\n+ exportar(): Archivo"
+          }
+        },
+        {
+          "id": "n_j25uh5ptjh",
+          "type": "class",
+          "position": {
+            "x": 330,
+            "y": 0
+          },
+          "data": {
+            "kind": "class",
+            "label": "Documento",
+            "attributes": "# id: String\n# nombre: String\n# actualizado: Date",
+            "methods": "+ guardar(): void",
+            "abstract": true
+          }
+        },
+        {
+          "id": "n_yvfbmr6tjh",
+          "type": "class",
+          "position": {
+            "x": 160,
+            "y": 260
+          },
+          "data": {
+            "kind": "class",
+            "label": "Diagrama",
+            "attributes": "- tipo: TipoDiagrama\n- notacion: Notacion",
+            "methods": "+ agregarElemento(e: Elemento): void\n+ conectar(o: Elemento, d: Elemento): Relacion\n+ revisar(): Aviso[*]"
+          }
+        },
+        {
+          "id": "n_wq1gzbntjh",
+          "type": "class",
+          "position": {
+            "x": 560,
+            "y": 260
+          },
+          "data": {
+            "kind": "class",
+            "label": "Diccionario",
+            "attributes": "",
+            "methods": "+ actualizarDesdeDFD(): int\n+ exportarTXT(): String"
+          }
+        },
+        {
+          "id": "n_6c0y43jtjh",
+          "type": "class",
+          "position": {
+            "x": 0,
+            "y": 560
+          },
+          "data": {
+            "kind": "class",
+            "label": "Elemento",
+            "attributes": "- id: String\n- tipo: String\n- etiqueta: String\n- identificador: String [0..1]\n- posicion: Punto",
+            "methods": "+ mover(p: Punto): void"
+          }
+        },
+        {
+          "id": "n_alx9sg0tjh",
+          "type": "class",
+          "position": {
+            "x": 330,
+            "y": 560
+          },
+          "data": {
+            "kind": "class",
+            "label": "Relacion",
+            "attributes": "- id: String\n- tipo: String\n- nombre: String [0..1]\n- curva: Punto [0..1]",
+            "methods": "+ reconectar(e: Elemento): void"
+          }
+        },
+        {
+          "id": "n_527y51ctjh",
+          "type": "class",
+          "position": {
+            "x": 700,
+            "y": 560
+          },
+          "data": {
+            "kind": "class",
+            "label": "EntradaDiccionario",
+            "attributes": "- nombre: String\n- tipo: TipoEntrada\n- contenido: String\n- descripcion: String [0..1]",
+            "methods": "+ faltantes(): String[*]"
+          }
+        },
+        {
+          "id": "n_0uwbnvgtjh",
+          "type": "enum",
+          "position": {
+            "x": -260,
+            "y": 290
+          },
+          "data": {
+            "kind": "enum",
+            "label": "TipoDiagrama",
+            "stereotype": "enumeration",
+            "attributes": "CONTEXTO\nDFD\nCASOS_DE_USO\nCLASES\nDER",
+            "methods": ""
+          }
+        },
+        {
+          "id": "n_zhmixogtjh",
+          "type": "enum",
+          "position": {
+            "x": 1100,
+            "y": 590
+          },
+          "data": {
+            "kind": "enum",
+            "label": "TipoEntrada",
+            "stereotype": "enumeration",
+            "attributes": "FD\nDEM\nED\nDE",
+            "methods": ""
+          }
+        },
+        {
+          "id": "n_gufwd0jtjh",
+          "type": "interface",
+          "position": {
+            "x": 700,
+            "y": 0
+          },
+          "data": {
+            "kind": "interface",
+            "label": "Revisable",
+            "stereotype": "interface",
+            "attributes": "",
+            "methods": "+ revisar(): Aviso[*]"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_g86yd29tjh",
+          "type": "relation",
+          "source": "n_nrq9yq6tjh",
+          "target": "n_j25uh5ptjh",
+          "data": {
+            "kind": "aggregation",
+            "routing": "straight",
+            "label": "contiene",
+            "sourceLabel": "0..1",
+            "targetLabel": "0..*"
+          }
+        },
+        {
+          "id": "e_epnmu4ktjh",
+          "type": "relation",
+          "source": "n_yvfbmr6tjh",
+          "target": "n_j25uh5ptjh",
+          "data": {
+            "kind": "generalization",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_v3q8qjntjh",
+          "type": "relation",
+          "source": "n_wq1gzbntjh",
+          "target": "n_j25uh5ptjh",
+          "data": {
+            "kind": "generalization",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_jy9ux99tjh",
+          "type": "relation",
+          "source": "n_yvfbmr6tjh",
+          "target": "n_6c0y43jtjh",
+          "data": {
+            "kind": "composition",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1",
+            "targetLabel": "0..*"
+          }
+        },
+        {
+          "id": "e_pt4lq0htjh",
+          "type": "relation",
+          "source": "n_yvfbmr6tjh",
+          "target": "n_alx9sg0tjh",
+          "data": {
+            "kind": "composition",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1",
+            "targetLabel": "0..*"
+          }
+        },
+        {
+          "id": "e_7n7tzustjh",
+          "type": "relation",
+          "source": "n_alx9sg0tjh",
+          "target": "n_6c0y43jtjh",
+          "data": {
+            "kind": "directedAssociation",
+            "routing": "straight",
+            "label": "origen / destino",
+            "targetLabel": "2"
+          }
+        },
+        {
+          "id": "e_i9jzbtotjh",
+          "type": "relation",
+          "source": "n_wq1gzbntjh",
+          "target": "n_527y51ctjh",
+          "data": {
+            "kind": "composition",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1",
+            "targetLabel": "0..*"
+          }
+        },
+        {
+          "id": "e_s56ifqttjh",
+          "type": "relation",
+          "source": "n_yvfbmr6tjh",
+          "target": "n_0uwbnvgtjh",
+          "data": {
+            "kind": "dependency",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_gs5tasotjh",
+          "type": "relation",
+          "source": "n_527y51ctjh",
+          "target": "n_zhmixogtjh",
+          "data": {
+            "kind": "dependency",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_v30ta8stjh",
+          "type": "relation",
+          "source": "n_yvfbmr6tjh",
+          "target": "n_gufwd0jtjh",
+          "data": {
+            "kind": "realization",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_a1ofax8tjh",
+          "type": "relation",
+          "source": "n_wq1gzbntjh",
+          "target": "n_gufwd0jtjh",
+          "data": {
+            "kind": "realization",
+            "routing": "straight",
+            "label": ""
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "DER (Chen) – Diagramador",
+      "type": "er",
+      "notation": "chen",
+      "nodes": [
+        {
+          "id": "n_e6tpk38tjh",
+          "type": "entity",
+          "position": {
+            "x": 0,
+            "y": 200
+          },
+          "data": {
+            "kind": "entity",
+            "label": "CARPETA"
+          },
+          "width": 130,
+          "height": 56
+        },
+        {
+          "id": "n_w76fqlutjh",
+          "type": "entity",
+          "position": {
+            "x": 420,
+            "y": 200
+          },
+          "data": {
+            "kind": "entity",
+            "label": "DIAGRAMA"
+          },
+          "width": 130,
+          "height": 56
+        },
+        {
+          "id": "n_u4h9l46tjh",
+          "type": "weakEntity",
+          "position": {
+            "x": 840,
+            "y": 200
+          },
+          "data": {
+            "kind": "weakEntity",
+            "label": "ELEMENTO"
+          },
+          "width": 130,
+          "height": 56
+        },
+        {
+          "id": "n_7h3yhictjh",
+          "type": "entity",
+          "position": {
+            "x": 0,
+            "y": 520
+          },
+          "data": {
+            "kind": "entity",
+            "label": "DICCIONARIO"
+          },
+          "width": 130,
+          "height": 56
+        },
+        {
+          "id": "n_y62gylwtjh",
+          "type": "weakEntity",
+          "position": {
+            "x": 420,
+            "y": 520
+          },
+          "data": {
+            "kind": "weakEntity",
+            "label": "ENTRADA"
+          },
+          "width": 130,
+          "height": 56
+        },
+        {
+          "id": "n_2pz00i9tjh",
+          "type": "relationship",
+          "position": {
+            "x": 210,
+            "y": 190
+          },
+          "data": {
+            "kind": "relationship",
+            "label": "contiene"
+          },
+          "width": 130,
+          "height": 76
+        },
+        {
+          "id": "n_xbrelkitjh",
+          "type": "identifyingRelationship",
+          "position": {
+            "x": 640,
+            "y": 190
+          },
+          "data": {
+            "kind": "identifyingRelationship",
+            "label": "tiene"
+          },
+          "width": 130,
+          "height": 76
+        },
+        {
+          "id": "n_tniclbstjh",
+          "type": "relationship",
+          "position": {
+            "x": 0,
+            "y": 360
+          },
+          "data": {
+            "kind": "relationship",
+            "label": "agrupa"
+          },
+          "width": 130,
+          "height": 76
+        },
+        {
+          "id": "n_0gzsrlitjh",
+          "type": "identifyingRelationship",
+          "position": {
+            "x": 210,
+            "y": 510
+          },
+          "data": {
+            "kind": "identifyingRelationship",
+            "label": "define"
+          },
+          "width": 130,
+          "height": 76
+        },
+        {
+          "id": "n_8up9bb6tjh",
+          "type": "relationship",
+          "position": {
+            "x": 840,
+            "y": 360
+          },
+          "data": {
+            "kind": "relationship",
+            "label": "se conecta con"
+          },
+          "width": 150,
+          "height": 76
+        },
+        {
+          "id": "n_3tcd7k9tjh",
+          "type": "attribute",
+          "position": {
+            "x": -40,
+            "y": 80
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "id_carpeta",
+            "variant": "key"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_l787g4ttjh",
+          "type": "attribute",
+          "position": {
+            "x": 120,
+            "y": 60
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "nombre",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_81dnxh6tjh",
+          "type": "attribute",
+          "position": {
+            "x": 340,
+            "y": 70
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "id_diagrama",
+            "variant": "key"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_xhc5zbztjh",
+          "type": "attribute",
+          "position": {
+            "x": 500,
+            "y": 70
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "tipo",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_xoywsqmtjh",
+          "type": "attribute",
+          "position": {
+            "x": 600,
+            "y": 300
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "notación",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_cvobnnvtjh",
+          "type": "attribute",
+          "position": {
+            "x": 820,
+            "y": 70
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "id_elemento",
+            "variant": "partialKey"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_rwmukxftjh",
+          "type": "attribute",
+          "position": {
+            "x": 980,
+            "y": 90
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "etiqueta",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_hmgetkytjh",
+          "type": "attribute",
+          "position": {
+            "x": 360,
+            "y": 660
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "nombre",
+            "variant": "partialKey"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_csbvm54tjh",
+          "type": "attribute",
+          "position": {
+            "x": 540,
+            "y": 660
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "tipo",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_yo7xneftjh",
+          "type": "attribute",
+          "position": {
+            "x": 620,
+            "y": 560
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "contenido",
+            "variant": "normal"
+          },
+          "width": 110,
+          "height": 46
+        },
+        {
+          "id": "n_wvz9x0utjh",
+          "type": "attribute",
+          "position": {
+            "x": 620,
+            "y": 450
+          },
+          "data": {
+            "kind": "attribute",
+            "label": "datos faltantes",
+            "variant": "derived"
+          },
+          "width": 110,
+          "height": 46
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_nhtcrhjtjh",
+          "type": "relation",
+          "source": "n_e6tpk38tjh",
+          "target": "n_2pz00i9tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1"
+          }
+        },
+        {
+          "id": "e_vhio9rotjh",
+          "type": "relation",
+          "source": "n_2pz00i9tjh",
+          "target": "n_w76fqlutjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "targetLabel": "N",
+            "total": true
+          }
+        },
+        {
+          "id": "e_5hrfqdltjh",
+          "type": "relation",
+          "source": "n_w76fqlutjh",
+          "target": "n_xbrelkitjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1"
+          }
+        },
+        {
+          "id": "e_wjt05j5tjh",
+          "type": "relation",
+          "source": "n_xbrelkitjh",
+          "target": "n_u4h9l46tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "targetLabel": "N",
+            "total": true
+          }
+        },
+        {
+          "id": "e_9zfvle0tjh",
+          "type": "relation",
+          "source": "n_e6tpk38tjh",
+          "target": "n_tniclbstjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1"
+          }
+        },
+        {
+          "id": "e_uwefvdvtjh",
+          "type": "relation",
+          "source": "n_tniclbstjh",
+          "target": "n_7h3yhictjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "targetLabel": "N",
+            "total": true
+          }
+        },
+        {
+          "id": "e_dz1q8u5tjh",
+          "type": "relation",
+          "source": "n_7h3yhictjh",
+          "target": "n_0gzsrlitjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "1"
+          }
+        },
+        {
+          "id": "e_2f7ig3btjh",
+          "type": "relation",
+          "source": "n_0gzsrlitjh",
+          "target": "n_y62gylwtjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "targetLabel": "N",
+            "total": true
+          }
+        },
+        {
+          "id": "e_ai8uz8vtjh",
+          "type": "relation",
+          "source": "n_u4h9l46tjh",
+          "target": "n_8up9bb6tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "sourceLabel": "M"
+          }
+        },
+        {
+          "id": "e_422c3n9tjh",
+          "type": "relation",
+          "source": "n_8up9bb6tjh",
+          "target": "n_u4h9l46tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": "",
+            "targetLabel": "N"
+          }
+        },
+        {
+          "id": "e_4it1systjh",
+          "type": "relation",
+          "source": "n_e6tpk38tjh",
+          "target": "n_3tcd7k9tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_sngi5z7tjh",
+          "type": "relation",
+          "source": "n_e6tpk38tjh",
+          "target": "n_l787g4ttjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_alyjt2ntjh",
+          "type": "relation",
+          "source": "n_w76fqlutjh",
+          "target": "n_81dnxh6tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_two1yrutjh",
+          "type": "relation",
+          "source": "n_w76fqlutjh",
+          "target": "n_xhc5zbztjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_ya4aldotjh",
+          "type": "relation",
+          "source": "n_w76fqlutjh",
+          "target": "n_xoywsqmtjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_7vld9cntjh",
+          "type": "relation",
+          "source": "n_u4h9l46tjh",
+          "target": "n_cvobnnvtjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_gxrw327tjh",
+          "type": "relation",
+          "source": "n_u4h9l46tjh",
+          "target": "n_rwmukxftjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_kicnkvutjh",
+          "type": "relation",
+          "source": "n_y62gylwtjh",
+          "target": "n_hmgetkytjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_e5j9dbutjh",
+          "type": "relation",
+          "source": "n_y62gylwtjh",
+          "target": "n_csbvm54tjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_cb1n9gptjh",
+          "type": "relation",
+          "source": "n_y62gylwtjh",
+          "target": "n_yo7xneftjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        },
+        {
+          "id": "e_zfrj1k8tjh",
+          "type": "relation",
+          "source": "n_y62gylwtjh",
+          "target": "n_wvz9x0utjh",
+          "data": {
+            "kind": "erLine",
+            "routing": "straight",
+            "label": ""
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "diagram",
+      "name": "DER (pata de gallo) – Diagramador",
+      "type": "er",
+      "notation": "crowsfoot",
+      "nodes": [
+        {
+          "id": "n_a24aec8tjh",
+          "type": "table",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "data": {
+            "kind": "table",
+            "label": "CARPETA",
+            "attributes": "PK id_carpeta: varchar(20)\nnombre: varchar(80)\ncarpeta_pc: varchar(255)"
+          }
+        },
+        {
+          "id": "n_3vot3l0tjh",
+          "type": "table",
+          "position": {
+            "x": 340,
+            "y": 0
+          },
+          "data": {
+            "kind": "table",
+            "label": "DIAGRAMA",
+            "attributes": "PK id_diagrama: varchar(20)\nFK id_carpeta: varchar(20)\nnombre: varchar(80)\ntipo: varchar(10)\nnotacion: varchar(12)\nactualizado: datetime"
+          }
+        },
+        {
+          "id": "n_poaju9ptjh",
+          "type": "table",
+          "position": {
+            "x": 700,
+            "y": 0
+          },
+          "data": {
+            "kind": "table",
+            "label": "ELEMENTO",
+            "attributes": "PK id_elemento: varchar(20)\nFK id_diagrama: varchar(20)\ntipo: varchar(20)\netiqueta: varchar(120)\nidentificador: varchar(10)\nx: int\ny: int"
+          }
+        },
+        {
+          "id": "n_6gankfatjh",
+          "type": "table",
+          "position": {
+            "x": 700,
+            "y": 300
+          },
+          "data": {
+            "kind": "table",
+            "label": "RELACION",
+            "attributes": "PK id_relacion: varchar(20)\nFK id_diagrama: varchar(20)\nFK id_origen: varchar(20)\nFK id_destino: varchar(20)\ntipo: varchar(20)\nnombre: varchar(120)"
+          }
+        },
+        {
+          "id": "n_u7n4qjytjh",
+          "type": "table",
+          "position": {
+            "x": 0,
+            "y": 300
+          },
+          "data": {
+            "kind": "table",
+            "label": "DICCIONARIO",
+            "attributes": "PK id_diccionario: varchar(20)\nFK id_carpeta: varchar(20)\nnombre: varchar(80)"
+          }
+        },
+        {
+          "id": "n_q9ppw3atjh",
+          "type": "table",
+          "position": {
+            "x": 340,
+            "y": 330
+          },
+          "data": {
+            "kind": "table",
+            "label": "ENTRADA",
+            "attributes": "PK id_entrada: varchar(20)\nFK id_diccionario: varchar(20)\nnombre: varchar(120)\ntipo: char(3)\ncontenido: text\ndescripcion: text"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_e525moztjh",
+          "type": "relation",
+          "source": "n_a24aec8tjh",
+          "target": "n_3vot3l0tjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "contiene",
+            "sourceCard": "zeroOrOne",
+            "targetCard": "zeroOrMany",
+            "identifying": false
+          }
+        },
+        {
+          "id": "e_8vs4lh3tjh",
+          "type": "relation",
+          "source": "n_3vot3l0tjh",
+          "target": "n_poaju9ptjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "tiene",
+            "sourceCard": "one",
+            "targetCard": "zeroOrMany",
+            "identifying": true
+          }
+        },
+        {
+          "id": "e_8l7zn2mtjh",
+          "type": "relation",
+          "source": "n_3vot3l0tjh",
+          "target": "n_6gankfatjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "tiene",
+            "sourceCard": "one",
+            "targetCard": "zeroOrMany",
+            "identifying": true
+          }
+        },
+        {
+          "id": "e_k7pqg38tjh",
+          "type": "relation",
+          "source": "n_poaju9ptjh",
+          "target": "n_6gankfatjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "origen / destino",
+            "sourceCard": "one",
+            "targetCard": "zeroOrMany",
+            "identifying": false
+          }
+        },
+        {
+          "id": "e_m25vj1mtjh",
+          "type": "relation",
+          "source": "n_a24aec8tjh",
+          "target": "n_u7n4qjytjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "contiene",
+            "sourceCard": "zeroOrOne",
+            "targetCard": "zeroOrMany",
+            "identifying": false
+          }
+        },
+        {
+          "id": "e_ofjz7dvtjh",
+          "type": "relation",
+          "source": "n_u7n4qjytjh",
+          "target": "n_q9ppw3atjh",
+          "data": {
+            "kind": "crowRel",
+            "routing": "straight",
+            "label": "tiene",
+            "sourceCard": "one",
+            "targetCard": "zeroOrMany",
+            "identifying": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "diagramador/v1",
+      "kind": "dictionary",
+      "name": "Diccionario de datos – Diagramador",
+      "entries": [
+        {
+          "name": "acción de edición",
+          "type": "flujo",
+          "where": [
+            "a - 0",
+            "a - P1"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_e2csd92tji",
+          "composition": "Acción_Edición",
+          "description": ""
+        },
+        {
+          "name": "vista del diagrama",
+          "type": "flujo",
+          "where": [
+            "0 - a",
+            "P1 - a"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_9jyegxztji",
+          "composition": "Diagrama",
+          "description": ""
+        },
+        {
+          "name": "avisos de revisión",
+          "type": "flujo",
+          "where": [
+            "0 - a",
+            "P2 - a"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_xfhm61ytji",
+          "composition": "Aviso *(0,n)",
+          "description": ""
+        },
+        {
+          "name": "definición de datos",
+          "type": "flujo",
+          "where": [
+            "a - 0",
+            "a - P3"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_6bz0e0ptji",
+          "composition": "Entrada_Diccionario",
+          "description": ""
+        },
+        {
+          "name": "reporte del diccionario",
+          "type": "flujo",
+          "where": [
+            "0 - a",
+            "P3 - a"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_7smie1htji",
+          "composition": "Diccionario",
+          "description": ""
+        },
+        {
+          "name": "pedido de exportación",
+          "type": "flujo",
+          "where": [
+            "a - 0",
+            "a - P4"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_dpclqdqtji",
+          "composition": "Pedido_Exportación",
+          "description": ""
+        },
+        {
+          "name": "archivo exportado",
+          "type": "flujo",
+          "where": [
+            "0 - a",
+            "P4 - a"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_7arsiw6tji",
+          "composition": "Archivo_Exportado",
+          "description": ""
+        },
+        {
+          "name": "archivo de proyecto",
+          "type": "flujo",
+          "where": [
+            "0 - b",
+            "P5 - b"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_166fknttji",
+          "composition": "Archivo_Proyecto",
+          "description": ""
+        },
+        {
+          "name": "archivo abierto",
+          "type": "flujo",
+          "where": [
+            "b - 0",
+            "b - P5"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_p3rh4r1tji",
+          "composition": "Archivo_Proyecto",
+          "description": ""
+        },
+        {
+          "name": "Diagramas",
+          "type": "almacen",
+          "where": [
+            "DFD nivel 1 – Diagramador"
+          ],
+          "fromDiagrams": true,
+          "code": "D1",
+          "id": "dd_s19uba4tji",
+          "composition": "Diagrama",
+          "description": ""
+        },
+        {
+          "name": "Diccionarios",
+          "type": "almacen",
+          "where": [
+            "DFD nivel 1 – Diagramador"
+          ],
+          "fromDiagrams": true,
+          "code": "D2",
+          "id": "dd_p8tnnk2tji",
+          "composition": "Diccionario",
+          "description": ""
+        },
+        {
+          "name": "diagrama",
+          "type": "flujo",
+          "where": [
+            "P1 - D1",
+            "D1 - P1",
+            "D1 - P2",
+            "D1 - P3",
+            "D1 - P4",
+            "D1 - P5",
+            "P5 - D1"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_b0b7rhetji",
+          "composition": "Diagrama",
+          "description": ""
+        },
+        {
+          "name": "diccionario",
+          "type": "flujo",
+          "where": [
+            "P3 - D2",
+            "D2 - P4",
+            "D2 - P5"
+          ],
+          "fromDiagrams": true,
+          "id": "dd_m6tl8u2tji",
+          "composition": "Diccionario",
+          "description": ""
+        },
+        {
+          "id": "dd_x0",
+          "name": "Acción_Edición",
+          "type": "estructura",
+          "composition": "Tipo_Acción\nId_Elemento\n(Texto_Ingresado)\n(Posición)",
+          "description": "Lo que el usuario hace sobre el lienzo.",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x1",
+          "name": "Diagrama",
+          "type": "estructura",
+          "composition": "Id_Diagrama\nNombre_Diagrama\nTipo_Diagrama\nNotación\nElemento *(0,n)\nRelación *(0,n)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x2",
+          "name": "Elemento",
+          "type": "estructura",
+          "composition": "Id_Elemento\nTipo_Elemento\nEtiqueta\n(Identificador)\nPosición\n(Tamaño)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x3",
+          "name": "Relación",
+          "type": "estructura",
+          "composition": "Id_Relación\nTipo_Relación\nId_Origen\nId_Destino\n(Nombre_Flujo)\n(Punto_Curva)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x4",
+          "name": "Posición",
+          "type": "estructura",
+          "composition": "Coordenada_X\nCoordenada_Y",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x5",
+          "name": "Tamaño",
+          "type": "estructura",
+          "composition": "Ancho\nAlto",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x6",
+          "name": "Punto_Curva",
+          "type": "estructura",
+          "composition": "Coordenada_X\nCoordenada_Y",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x7",
+          "name": "Aviso",
+          "type": "estructura",
+          "composition": "Id_Elemento\nMensaje_Aviso",
+          "description": "Un problema de consistencia encontrado al revisar.",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x8",
+          "name": "Diccionario",
+          "type": "estructura",
+          "composition": "Id_Diccionario\nNombre_Diccionario\nEntrada_Diccionario *(0,n)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x9",
+          "name": "Entrada_Diccionario",
+          "type": "estructura",
+          "composition": "Nombre_Entrada\nTipo_Entrada\n(Origen_Destino) *(0,n)\n(Código_Demora)\n(Contenido)\n(Descripción)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x10",
+          "name": "Pedido_Exportación",
+          "type": "estructura",
+          "composition": "Formato_Exportación\n[ Id_Diagrama / Id_Diccionario ]",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x11",
+          "name": "Archivo_Exportado",
+          "type": "estructura",
+          "composition": "Nombre_Archivo\nFormato_Exportación\nContenido_Archivo",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x12",
+          "name": "Archivo_Proyecto",
+          "type": "estructura",
+          "composition": "Nombre_Archivo\nFormato_Archivo\n[ Diagrama / Diccionario ]",
+          "description": "Un .json por diagrama o diccionario dentro de la carpeta de la PC.",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x13",
+          "name": "Tipo_Acción",
+          "type": "elemento",
+          "composition": "carácter 12 (AGREGAR/MOVER/CONECTAR/EDITAR/BORRAR)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x14",
+          "name": "Id_Elemento",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x15",
+          "name": "Texto_Ingresado",
+          "type": "elemento",
+          "composition": "carácter 200",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x16",
+          "name": "Id_Diagrama",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x17",
+          "name": "Nombre_Diagrama",
+          "type": "elemento",
+          "composition": "carácter 80",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x18",
+          "name": "Tipo_Diagrama",
+          "type": "elemento",
+          "composition": "carácter 8 (CONTEXTO/DFD/CU/CLASES/DER)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x19",
+          "name": "Notación",
+          "type": "elemento",
+          "composition": "carácter 12 (Yourdon/Gane-Sarson/UML/Chen/Pata de gallo)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x20",
+          "name": "Tipo_Elemento",
+          "type": "elemento",
+          "composition": "carácter 20 (proceso, entidad externa, almacén, clase, actor…)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x21",
+          "name": "Etiqueta",
+          "type": "elemento",
+          "composition": "carácter 120",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x22",
+          "name": "Identificador",
+          "type": "elemento",
+          "composition": "alfanumérico 6 (P1, D1, a…)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x23",
+          "name": "Coordenada_X",
+          "type": "elemento",
+          "composition": "numérico 6 (puede ser negativo)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x24",
+          "name": "Coordenada_Y",
+          "type": "elemento",
+          "composition": "numérico 6 (puede ser negativo)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x25",
+          "name": "Ancho",
+          "type": "elemento",
+          "composition": "numérico 4 (mayor a 0)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x26",
+          "name": "Alto",
+          "type": "elemento",
+          "composition": "numérico 4 (mayor a 0)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x27",
+          "name": "Id_Relación",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x28",
+          "name": "Tipo_Relación",
+          "type": "elemento",
+          "composition": "carácter 20 (flujo de datos, flujo estímulo, asociación…)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x29",
+          "name": "Id_Origen",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x30",
+          "name": "Id_Destino",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x31",
+          "name": "Nombre_Flujo",
+          "type": "elemento",
+          "composition": "carácter 120",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x32",
+          "name": "Mensaje_Aviso",
+          "type": "elemento",
+          "composition": "carácter 250",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x33",
+          "name": "Id_Diccionario",
+          "type": "elemento",
+          "composition": "alfanumérico 20",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x34",
+          "name": "Nombre_Diccionario",
+          "type": "elemento",
+          "composition": "carácter 80",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x35",
+          "name": "Nombre_Entrada",
+          "type": "elemento",
+          "composition": "carácter 120",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x36",
+          "name": "Tipo_Entrada",
+          "type": "elemento",
+          "composition": "carácter 3 (FD/DEM/ED/DE)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x37",
+          "name": "Origen_Destino",
+          "type": "elemento",
+          "composition": "carácter 15 (p. ej. P1 - a)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x38",
+          "name": "Código_Demora",
+          "type": "elemento",
+          "composition": "alfanumérico 4 (D1, D2…)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x39",
+          "name": "Contenido",
+          "type": "elemento",
+          "composition": "carácter 2000",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x40",
+          "name": "Descripción",
+          "type": "elemento",
+          "composition": "carácter 500",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x41",
+          "name": "Formato_Exportación",
+          "type": "elemento",
+          "composition": "carácter 4 (PNG/SVG/TXT/CSV)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x42",
+          "name": "Nombre_Archivo",
+          "type": "elemento",
+          "composition": "carácter 120",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x43",
+          "name": "Contenido_Archivo",
+          "type": "elemento",
+          "composition": "binario (imagen o texto)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        },
+        {
+          "id": "dd_x44",
+          "name": "Formato_Archivo",
+          "type": "elemento",
+          "composition": "carácter 15 (diagramador/v1)",
+          "description": "",
+          "where": [],
+          "fromDiagrams": false
+        }
+      ]
+    }
+  ]
+}
