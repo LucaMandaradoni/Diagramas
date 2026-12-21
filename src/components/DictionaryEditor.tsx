@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addReferencedEntries,
+  singleValueToElement,
+  syncStoreFlows,
   DICT_TYPES,
   dictType,
   normName,
@@ -64,10 +66,14 @@ function entryLines(e: DictEntry): string[] {
   if (e.type === 'flujo') out.push(...(e.where.length ? e.where : ['? - ?']));
   if (e.type === 'almacen') out.push(e.code || 'D?');
   if (e.description.trim()) out.push(`Descripción: ${e.description.trim()}`);
-  if (e.type === 'elemento') out.push(e.composition.trim() || '(sin definir)');
-  else out.push(...parseComposition(e.composition).map(componentText));
+  if (e.type === 'elemento') {
+    if (e.composition.trim()) out.push(e.composition.trim());
+  } else out.push(...parseComposition(e.composition).map(componentText));
   return out;
 }
+
+const SEPARATOR = '______________________';
+const alphabetical = (list: DictEntry[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -125,19 +131,36 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
     })).filter((g) => g.entries.length);
   }, [dict.entries, filter, typeFilter]);
 
-  const ordered = groups.flatMap((g) => g.entries);
 
-  const createReferenced = () => {
-    const { entries, added } = addReferencedEntries(latest.current.entries);
-    if (!added.length) return;
-    set({ entries });
-    const ed = added.filter((a) => a.type === 'estructura').length;
-    const de = added.length - ed;
-    say(
-      `Se agregó al diccionario: ${[ed && `${ed} estructura(s) de datos`, de && `${de} atributo(s)`].filter(Boolean).join(' y ')} (${added
-        .map((a) => a.name)
-        .join(', ')}). Completalos más abajo.`,
-    );
+  const contentBefore = useRef<string>('');
+
+  /** Al salir del contenido: ED de un solo valor → DE, mismo contenido en flujo y demora, y alta de lo nombrado. */
+  const commitContent = (id: string) => {
+    const msgs: string[] = [];
+    let entries = latest.current.entries;
+    const conv = singleValueToElement(entries, id);
+    if (conv.converted) {
+      entries = conv.entries;
+      msgs.push(`«${entries.find((x) => x.id === id)!.name}» tiene un solo valor, así que pasó a ser un dato elemental (DE).`);
+    }
+    const synced = syncStoreFlows(entries, id, contentBefore.current);
+    entries = synced.entries;
+    if (synced.changed.length)
+      msgs.push(`Se completó la misma estructura en ${synced.changed.map((c) => `«${entries.find((x) => x.id === c)!.name}»`).join(', ')} (flujo y demora llevan la misma).`);
+    const ref = addReferencedEntries(entries);
+    entries = ref.entries;
+    if (ref.added.length) {
+      const ed = ref.added.filter((a) => a.type === 'estructura').length;
+      const de = ref.added.length - ed;
+      msgs.push(
+        `Se agregó al diccionario: ${[ed && `${ed} estructura(s) de datos`, de && `${de} atributo(s)`].filter(Boolean).join(' y ')} (${ref.added
+          .map((a) => a.name)
+          .join(', ')}). Completalos más abajo.`,
+      );
+    }
+    contentBefore.current = entries.find((x) => x.id === id)?.composition ?? '';
+    if (entries !== latest.current.entries) set({ entries });
+    if (msgs.length) say(msgs.join(' '));
   };
 
   /** Al renombrar una ED o un atributo, actualiza donde se lo nombra. */
@@ -179,7 +202,7 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
     const head = ['Nombre', 'Componente', 'Origen - destino / Código', 'Contenido', 'Descripción'];
     const lines = [
       head,
-      ...ordered.map((e) => [
+      ...alphabetical(dict.entries).map((e) => [
         e.name,
         `${dictType(e.type).label} (${dictType(e.type).short})`,
         e.type === 'flujo' ? e.where.join(' / ') : e.type === 'almacen' ? (e.code ?? '') : '',
@@ -191,7 +214,9 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
   };
 
   const exportTxt = () => {
-    const text = groups.map((g) => `== ${g.type.plural.toUpperCase()} ==\n\n` + g.entries.map((e) => entryLines(e).join('\n')).join('\n\n')).join('\n\n\n');
+    const text = alphabetical(dict.entries)
+      .map((e) => entryLines(e).join('\n'))
+      .join(`\n${SEPARATOR}\n`);
     download(text + '\n', 'text/plain;charset=utf-8', `${safeFile(dict.name, 'diccionario')}.txt`);
   };
 
@@ -324,8 +349,9 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
                           rows={2}
                           value={e.composition}
                           placeholder={CONTENT_HINT[e.type]}
+                          onFocus={() => (contentBefore.current = e.composition)}
                           onChange={(ev) => setEntry(e.id, { composition: ev.target.value })}
-                          onBlur={createReferenced}
+                          onBlur={() => commitContent(e.id)}
                         />
                       )}
                     </label>

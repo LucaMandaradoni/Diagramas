@@ -12,6 +12,7 @@ import {
   addReferencedEntries,
   upgradeDictionary,
   upgradeDiagram,
+  syncStoreFlows,
   uid,
   type Diagram,
   type DiagramType,
@@ -458,7 +459,7 @@ export default function App() {
   const refreshDictionary = (dict: Dictionary) => {
     const diagrams = docs.filter((d): d is Diagram => !isDictionary(d) && (d.folderId ?? null) === (dict.folderId ?? null));
     const { entries, added } = mergeDictionary(dict.entries, collectDictionary(diagrams));
-    onChange({ ...dict, entries, updatedAt: Date.now() });
+    onChange({ ...dict, entries: syncStoreFlows(entries).entries, updatedAt: Date.now() });
     return added;
   };
 

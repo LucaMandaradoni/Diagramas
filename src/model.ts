@@ -974,3 +974,76 @@ export function upgradeDiagram(d: Diagram): Diagram {
   });
   return changed ? { ...d, nodes } : d;
 }
+
+/* ---------------- Flujos que entran o salen de una demora ---------------- */
+
+const sameContent = (a: string, b: string) => a.trim().replace(/\s+\n/g, '\n') === b.trim().replace(/\s+\n/g, '\n');
+
+/** Para cada demora (por id), los flujos (ids) que entran o salen de ella según su origen - destino. */
+export function storeFlowLinks(entries: DictEntry[]): Map<string, string[]> {
+  const res = new Map<string, string[]>();
+  const flows = entries.filter((e) => e.type === 'flujo');
+  for (const d of entries) {
+    if (d.type !== 'almacen') continue;
+    const code = d.code?.trim().toLowerCase();
+    if (!code) continue;
+    const ids = flows.filter((f) => f.where.some((w) => w.split(' - ').some((x) => x.trim().toLowerCase() === code))).map((f) => f.id);
+    if (ids.length) res.set(d.id, ids);
+  }
+  return res;
+}
+
+/**
+ * La estructura que lleva un flujo que entra o sale de una demora es la misma que tiene la demora.
+ * - Lo vacío se completa con lo que tenga el otro lado.
+ * - Si se editó una entrada (changedId) y el otro lado tenía el valor anterior (before), se actualiza también.
+ */
+export function syncStoreFlows(entries: DictEntry[], changedId?: string, before?: string): { entries: DictEntry[]; changed: string[] } {
+  const links = storeFlowLinks(entries);
+  const byId = new Map(entries.map((e) => [e.id, { ...e }]));
+  const changed = new Set<string>();
+  const set = (id: string, c: string) => {
+    const e = byId.get(id)!;
+    if (sameContent(e.composition, c)) return;
+    e.composition = c;
+    changed.add(id);
+  };
+  // 1) Propagar una edición
+  if (changedId && before !== undefined) {
+    const src = byId.get(changedId);
+    if (src && !sameContent(src.composition, before)) {
+      const stores = src.type === 'almacen' ? [src.id] : [...links].filter(([, fs]) => fs.includes(src.id)).map(([d]) => d);
+      for (const d of stores) {
+        for (const id of [d, ...(links.get(d) ?? [])]) {
+          if (id === src.id) continue;
+          const e = byId.get(id)!;
+          if (!e.composition.trim() || sameContent(e.composition, before)) set(id, src.composition);
+        }
+      }
+    }
+  }
+  // 2) Completar lo vacío
+  for (const [d, fs] of links) {
+    const group = [d, ...fs].map((id) => byId.get(id)!);
+    const filled = byId.get(d)!.composition.trim() ? byId.get(d)! : group.find((e) => e.composition.trim());
+    if (!filled) continue;
+    for (const e of group) if (!e.composition.trim()) set(e.id, filled.composition);
+  }
+  return changed.size ? { entries: entries.map((e) => byId.get(e.id)!), changed: [...changed] } : { entries, changed: [] };
+}
+
+/**
+ * Una estructura (ED) con un único valor que no es otra entrada ni lleva modalidad
+ * es en realidad un dato elemental: pasa a DE con ese valor como tipo/valores.
+ */
+export function singleValueToElement(entries: DictEntry[], id: string): { entries: DictEntry[]; converted: boolean } {
+  const e = entries.find((x) => x.id === id);
+  if (!e || e.type !== 'estructura') return { entries, converted: false };
+  const lines = e.composition.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length !== 1) return { entries, converted: false };
+  const line = lines[0];
+  if (/\*\s*\(|^\[|^\(.*\)$|^\{/.test(line)) return { entries, converted: false };
+  if (entries.some((x) => x.id !== id && (x.type === 'estructura' || x.type === 'elemento') && normName(x.name) === normName(line)))
+    return { entries, converted: false };
+  return { entries: entries.map((x) => (x.id === id ? { ...x, type: 'elemento' as const, composition: line } : x)), converted: true };
+}
