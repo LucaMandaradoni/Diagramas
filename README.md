@@ -35,12 +35,17 @@ En los DFD y diagramas de contexto se marca con «!» rojo (y se lista en el pan
 - todo proceso sin una salida que llegue a una entidad externa (directo o pasando por otros procesos y almacenes);
 - todo almacén que nadie lee (no sale ningún flujo de él).
 
+Además, en una misma carpeta:
+- todo flujo del diagrama de contexto tiene que estar en el DFD (mismo nombre, misma entidad y mismo sentido). Si falta, el nombre del flujo se ve en rojo en el contexto, y el DFD lo lista en *Revisión*;
+- al crear un **diagrama de contexto** se puede armar solo a partir del DFD (es su nivel 0: el sistema, las mismas entidades externas y sus flujos);
+- al crear un **DFD** se pueden traer las entidades externas del diagrama de contexto.
+
 El signo «?» representa una entidad externa que el relevamiento no identificó: puede enviar flujos a procesos o almacenes, pero no puede recibir ninguno.
 
 ## Carpetas y diccionario de datos
 
 - Las **carpetas de proyecto** agrupan los diagramas de un mismo sistema. Se crean con *Nuevo → Carpeta de proyecto*, se renombran con doble clic y los diagramas se mueven arrastrándolos a la carpeta.
-- El **diccionario de datos** (*Nuevo → Diccionario de datos*) sigue el formato de la cátedra de Análisis de Sistemas: flujos de datos (FD) con su origen - destino (`P1 - a`, `D1 - P2`), demoras (DEM) con su código (`D1`), estructuras de datos (ED) y atributos o datos elementales (DE). Los FD y las DEM salen solos de los DFD y diagramas de contexto de la carpeta. En el contenido va un componente por renglón, con sus modalidades: `(Opcional)`, `Repetitivo *(1,n)`, `[ Excluyente_A / Excluyente_B ]`. Cada estructura o atributo que se nombra se agrega solo al diccionario para definirlo; a los atributos se les indica tipo y valores (`carácter 1 (A/B/C)`). Al renombrar una ED o un DE se actualiza donde se lo nombra. «Actualizar desde los DFD» agrega lo nuevo sin borrar lo escrito, y se exporta a TXT (formato cátedra: entradas en orden alfabético separadas por una barra) o CSV. Un flujo que entra o sale de una demora lleva la misma estructura que la demora: se autocompleta de un lado al otro. Una estructura que queda con un único valor pasa a ser un dato elemental (DE).
+- El **diccionario de datos** (*Nuevo → Diccionario de datos*) sigue el formato de la cátedra de Análisis de Sistemas: flujos de datos (FD) con su origen - destino (`P1 - a`, `D1 - P2`), demoras (DEM) con su código (`D1`), estructuras de datos (ED) y atributos o datos elementales (DE). Los FD y las DEM salen solos de los DFD y diagramas de contexto de la carpeta. En el contenido va un componente por renglón, con sus modalidades: `(Opcional)`, `Repetitivo *(1,n)`, `[ Excluyente_A / Excluyente_B ]`. Cada estructura o atributo que se nombra se agrega solo al diccionario para definirlo; a los atributos se les indica tipo y valores (`carácter 1 (A/B/C)`). Al renombrar una ED o un DE se actualiza donde se lo nombra. «Actualizar desde los DFD» agrega lo nuevo sin borrar lo escrito, y se exporta a TXT (formato cátedra: entradas en orden alfabético separadas por una barra) o CSV. Un flujo que entra o sale de una demora lleva la misma estructura que la demora: se autocompleta de un lado al otro. Una estructura que queda con un único valor pasa a ser un dato elemental (DE). Arriba se avisa qué entradas tienen datos obligatorios sin completar (todo menos las descripciones), para saber cuándo está listo para entregar.
 - En un DFD, los flujos que salen de un almacén toman el nombre del flujo que entra. Si les escribís otro nombre, conservan el tuyo.
 
 ## Funciones

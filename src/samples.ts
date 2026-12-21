@@ -95,6 +95,9 @@ export function sampleDiagrams(): Diagram[] {
         ['d1', 'store', 240, 300, { label: 'Pedidos', number: 'D1' }],
         ['d2', 'store', 560, 30, { label: 'Productos', number: 'D2' }],
         ['unk', 'unknown', 820, 27],
+        ['p3', 'process', 820, 230, { label: 'Reponer stock', number: 'P3' }],
+        ['prov', 'external', 1080, 260, { label: 'Proveedor', number: 'b' }],
+        ['ger', 'external', 520, 480, { label: 'Gerencia', number: 'c' }],
       ],
       [
         ['cli', 'p1', 'dataFlow', { label: 'pedido' }],
@@ -103,6 +106,10 @@ export function sampleDiagrams(): Diagram[] {
         ['d1', 'p2', 'dataFlow', { label: 'pedido válido' }],
         ['p2', 'cli', 'dataFlow', { label: 'factura' }],
         ['unk', 'd2', 'dataFlow', { label: 'lista de precios' }],
+        ['d2', 'p3', 'dataFlow', { label: 'lista de precios' }],
+        ['p3', 'prov', 'dataFlow', { label: 'orden de compra' }],
+        ['prov', 'p3', 'dataFlow', { label: 'remito' }],
+        ['p2', 'ger', 'dataFlow', { label: 'reporte de ventas' }],
       ],
     ),
     build(

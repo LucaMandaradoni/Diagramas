@@ -42,6 +42,7 @@ import {
   type NodeData,
   type NodeKind,
   dfdIssues,
+  contextFlowsMissing,
 } from '../model';
 import Palette from './Palette';
 import Inspector from './Inspector';
@@ -101,6 +102,8 @@ function download(url: string, filename: string) {
 
 const safeName = (s: string) => s.replace(/[^\p{L}\p{N}_ -]+/gu, '').trim().replace(/\s+/g, '_') || 'diagrama';
 
+const NO_SIBLINGS: Diagram[] = [];
+
 type Props = {
   diagram: Diagram;
   onChange: (d: Diagram) => void;
@@ -111,6 +114,8 @@ type Props = {
   /** Dónde se guarda solo: en la carpeta vinculada, en su propio archivo, o falta permiso. */
   saveState?: 'folder' | 'file' | 'permission' | null;
   onReconnect?: () => void;
+  /** Los otros diagramas de la misma carpeta (para revisar contexto ↔ DFD). */
+  siblings?: Diagram[];
 };
 
 export default function Editor(props: Props) {
@@ -121,7 +126,7 @@ export default function Editor(props: Props) {
   );
 }
 
-function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onReconnect }: Props) {
+function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onReconnect, siblings = NO_SIBLINGS }: Props) {
   const { type, notation } = diagram;
   const [nodes, setNodes, onNodesChange] = useNodesState<DNode>(diagram.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<DEdge>(diagram.edges);
@@ -533,12 +538,15 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
           return !c || !(c.contains('react-flow__handle') || c.contains('react-flow__resize-control') || c.contains('bend-handle') || c.contains('end-handle') || c.contains('issue-badge'));
         },
       };
+      wrapper.current!.classList.add('exporting');
       try {
         const url = fmt === 'png' ? await toPng(el, opts) : await toSvg(el, opts);
         download(url, `${safeName(diagram.name)}.${fmt}`);
       } catch (err) {
         console.error(err);
         notify('No se pudo exportar la imagen.');
+      } finally {
+        wrapper.current?.classList.remove('exporting');
       }
     },
     [rf, setNodes, setEdges, diagram.name, notify],
@@ -620,11 +628,35 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
   // Revisión del DFD: solo se recalcula cuando cambia la estructura (no al arrastrar)
   const structKey =
     type === 'dfd' || type === 'context'
-      ? nodes.map((n) => `${n.id}:${n.data.kind}`).join(',') + '|' + edges.map((e) => `${e.source}>${e.target}:${e.data?.kind}`).join(',')
+      ? nodes.map((n) => `${n.id}:${n.data.kind}:${n.data.label}`).join(',') + '|' + edges.map((e) => `${e.source}>${e.target}:${e.data?.kind}:${e.data?.label}`).join(',')
       : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const issues = useMemo(() => dfdIssues(type, nodes, edges), [type, structKey]);
-  const ctx = useMemo(() => ({ type, notation, issues, reconnect }), [type, notation, issues, reconnect]);
+  // Coherencia entre diagrama de contexto y DFD de la misma carpeta
+  const siblingKey = siblings.map((d) => `${d.id}:${d.updatedAt}`).join(',');
+  const { edgeIssues, generalIssues } = useMemo(() => {
+    const edgeIssues = new Map<string, string>();
+    const generalIssues: string[] = [];
+    const dfds = siblings.filter((d) => d.type === 'dfd');
+    if (type === 'context' && dfds.length) {
+      for (const f of contextFlowsMissing({ nodes, edges }, dfds))
+        if (f.edgeId)
+          edgeIssues.set(
+            f.edgeId,
+            `El flujo «${f.label}» (${f.dir === 'in' ? `${f.entityLabel} → sistema` : `sistema → ${f.entityLabel}`}) no está en ${dfds.length > 1 ? 'ningún DFD' : `el DFD «${dfds[0].name}»`} de la carpeta.`,
+          );
+    }
+    if (type === 'dfd') {
+      for (const c of siblings.filter((d) => d.type === 'context'))
+        for (const f of contextFlowsMissing(c, [{ nodes, edges }, ...dfds]))
+          generalIssues.push(
+            `Falta el flujo «${f.label}» (${f.dir === 'in' ? `${f.entityLabel} → sistema` : `sistema → ${f.entityLabel}`}) del diagrama de contexto «${c.name}».`,
+          );
+    }
+    return { edgeIssues, generalIssues };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, structKey, siblingKey]);
+  const ctx = useMemo(() => ({ type, notation, issues, reconnect, edgeIssues }), [type, notation, issues, reconnect, edgeIssues]);
 
   return (
     <DiagramContext.Provider value={ctx}>
@@ -731,6 +763,8 @@ function EditorInner({ diagram, onChange, theme, folders, onSave, saveState, onR
             deleteSelection={deleteSelection}
             nodeName={(id) => rf.getNode(id)?.data.label ?? '?'}
             issues={issues}
+            edgeIssues={edgeIssues}
+            generalIssues={generalIssues}
             fromStore={(id) => (type === 'dfd' || type === 'context') && rf.getNode(id)?.data.kind === 'store'}
           />
         </div>

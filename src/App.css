@@ -315,3 +315,12 @@ pre.example { white-space: pre-wrap; margin: 0 0 10px; }
 .folder-head .reconnect { font-size: 11px; padding: 1px 6px; background: #b45309; color: #fff; border: none; border-radius: 4px; }
 .toolbar button.saved { color: var(--ok, #1a7f37); border-color: currentColor; }
 .toast.info.global { background: var(--accent); color: #fff; }
+.edge-label.issue { color: #d93025; font-weight: 600; outline: 1.5px dashed #d93025; outline-offset: 1px; border-radius: 3px; }
+.edge-label.issue::before { content: '! '; }
+.exporting .edge-label.issue { color: inherit; font-weight: inherit; outline: none; }
+.exporting .edge-label.issue::before { content: none; }
+.exporting .shape-node.has-issue .shape-svg { filter: none; }
+.dict-msg.pending { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.dict-msg.ok { background: color-mix(in srgb, #1a7f37 14%, transparent); }
+.dd-card.incomplete { border-left: 3px solid #d93025; }
+.dd-badge.missing { color: #d93025; border-color: #d93025; }

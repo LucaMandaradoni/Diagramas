@@ -32,6 +32,8 @@ type Props = {
   fromStore: (id: string) => boolean;
   /** Problemas de consistencia del DFD por nodo. */
   issues: Map<string, string>;
+  edgeIssues: Map<string, string>;
+  generalIssues: string[];
 };
 
 const RULES: Record<Diagram['type'], string[]> = {
@@ -188,6 +190,7 @@ export default function Inspector(p: Props) {
         <p className="muted small">
           Desde <b>{p.nodeName(e.source)}</b> hacia <b>{p.nodeName(e.target)}</b>
         </p>
+        {p.edgeIssues.get(e.id) && <div className="issue-box">⚠ {p.edgeIssues.get(e.id)}</div>}
         <Field label="Tipo">
           <select value={d.kind} onChange={(ev) => p.changeEdgeKind(e.id, ev.target.value as EdgeKind)}>
             {[...new Set([...p.edgeKinds, d.kind])].map((k) => (
@@ -302,14 +305,20 @@ export default function Inspector(p: Props) {
       {(diagram.type === 'dfd' || diagram.type === 'context') && (
         <>
           <h4>Revisión</h4>
-          {p.issues.size === 0 ? (
-            <p className="muted small">✓ Todos los procesos llegan a una entidad externa y todos los almacenes se leen.</p>
+          {p.issues.size + p.edgeIssues.size + p.generalIssues.length === 0 ? (
+            <p className="muted small">✓ Sin problemas: los procesos llegan a entidades externas, los almacenes se leen y el contexto coincide con el DFD.</p>
           ) : (
             <ul className="rules issues">
               {[...p.issues].map(([id, msg]) => (
                 <li key={id}>
                   <b>{p.nodeName(id)}</b>: {msg}
                 </li>
+              ))}
+              {[...p.edgeIssues].map(([id, msg]) => (
+                <li key={id}>{msg}</li>
+              ))}
+              {p.generalIssues.map((msg, i) => (
+                <li key={i}>{msg}</li>
               ))}
             </ul>
           )}

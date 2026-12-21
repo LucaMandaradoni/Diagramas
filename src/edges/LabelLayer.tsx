@@ -1,4 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useDiagram } from '../context';
 import { ViewportPortal, useReactFlow } from '@xyflow/react';
 import { labelStore, textWidth, type LabelInfo } from '../labels';
 import type { DEdge, DNode, LabelPart } from '../model';
@@ -43,6 +44,7 @@ export default function LabelLayer() {
   const version = useSyncExternalStore(labelStore.subscribe, labelStore.version);
   const placed = useMemo(() => layout(labelStore.all()), [version]); // eslint-disable-line react-hooks/exhaustive-deps
   const rf = useReactFlow<DNode, DEdge>();
+  const { edgeIssues } = useDiagram();
   const [editing, setEditing] = useState<{ edgeId: string; part: LabelPart; value: string } | null>(null);
 
   const select = (edgeId: string) => {
@@ -70,14 +72,14 @@ export default function LabelLayer() {
         return (
           <div
             key={`${p.info.edgeId}-${p.info.part}`}
-            className={`edge-label nodrag nopan ${p.info.main ? 'main' : 'end'} ${p.info.selected ? 'selected' : ''}`}
+            className={`edge-label nodrag nopan ${p.info.main ? 'main' : 'end'} ${p.info.selected ? 'selected' : ''} ${p.info.main && edgeIssues?.has(p.info.edgeId) ? 'issue' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${p.x}px, ${p.y}px)` }}
             onPointerDown={(e) => onPointerDown(e, p)}
             onDoubleClick={(e) => {
               e.stopPropagation();
               setEditing({ edgeId: p.info.edgeId, part: p.info.part, value: p.info.text });
             }}
-            title="Doble clic para editar"
+            title={(p.info.main && edgeIssues?.get(p.info.edgeId)) || 'Doble clic para editar'}
           >
             {isEditing ? (
               <input

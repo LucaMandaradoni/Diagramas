@@ -13,6 +13,8 @@ import {
   upgradeDictionary,
   upgradeDiagram,
   syncStoreFlows,
+  contextFromDfd,
+  externalsFromContext,
   uid,
   type Diagram,
   type DiagramType,
@@ -410,8 +412,11 @@ export default function App() {
       `${safeFileName(f.name)}.carpeta.json`,
     );
 
-  const createDiagram = (type: DiagramType, notation: Notation, name: string, folderId: string | null) => {
+  const createDiagram = (type: DiagramType, notation: Notation, name: string, folderId: string | null, fromId: string | null = null) => {
     const d: Diagram = { id: newId(), name: name || 'Sin título', type, notation, nodes: [], edges: [], folderId, updatedAt: Date.now() };
+    const src = fromId ? docs.find((x): x is Diagram => x.id === fromId && !isDictionary(x)) : undefined;
+    if (src && type === 'context' && src.type === 'dfd') Object.assign(d, contextFromDfd(src, 'Sistema'));
+    if (src && type === 'dfd' && src.type === 'context') d.nodes = externalsFromContext(src);
     setDocs((l) => [d, ...l]);
     setCurrentId(d.id);
     setDialog(null);
@@ -487,6 +492,11 @@ export default function App() {
       setError('El archivo no es un diagrama, diccionario ni carpeta válida de Diagramador (.json).');
     }
   };
+
+  const siblings = useMemo(
+    () => docs.filter((d): d is Diagram => !isDictionary(d) && d.id !== current?.id && (d.folderId ?? null) === currentFolder),
+    [docs, current?.id, currentFolder],
+  );
 
   const groups = useMemo(() => {
     const byFolder = new Map<string | null, Doc[]>();
@@ -722,6 +732,7 @@ export default function App() {
                       : null
               }
               onReconnect={() => reconnect(`doc:${current.id}`)}
+              siblings={siblings}
             />
           )
         ) : (
@@ -733,7 +744,7 @@ export default function App() {
           </div>
         )}
       </main>
-      {dialog?.kind === 'diagram' && <NewDiagramDialog folders={folders} folderId={dialog.folderId} onCancel={() => setDialog(null)} onCreate={createDiagram} />}
+      {dialog?.kind === 'diagram' && <NewDiagramDialog folders={folders} folderId={dialog.folderId} docs={docs} onCancel={() => setDialog(null)} onCreate={createDiagram} />}
       {dialog?.kind === 'dictionary' && <NewDictionaryDialog folders={folders} folderId={dialog.folderId} docs={docs} onCancel={() => setDialog(null)} onCreate={createDictionary} />}
       {dialog?.kind === 'folder' && <NewFolderDialog onCancel={() => setDialog(null)} onCreate={createFolder} />}
       {diskMsg && (
@@ -842,21 +853,28 @@ function NewDictionaryDialog({
 function NewDiagramDialog({
   folders,
   folderId,
+  docs,
   onCancel,
   onCreate,
 }: {
   folders: Folder[];
   folderId: string | null;
   onCancel: () => void;
-  onCreate: (t: DiagramType, n: Notation, name: string, folderId: string | null) => void;
+  docs: Doc[];
+  onCreate: (t: DiagramType, n: Notation, name: string, folderId: string | null, fromId: string | null) => void;
 }) {
   const [type, setType] = useState<DiagramType>('class');
   const [notation, setNotation] = useState<Notation>('uml');
   const [name, setName] = useState('');
   const [folder, setFolder] = useState<string | null>(folderId);
+  const [from, setFrom] = useState<string | null | undefined>(undefined);
   const def = DIAGRAM_TYPES.find((t) => t.id === type)!;
+  // Contexto ← DFD de la carpeta; DFD ← entidades del diagrama de contexto de la carpeta
+  const sourceType = type === 'context' ? 'dfd' : type === 'dfd' ? 'context' : null;
+  const sources = sourceType ? docs.filter((d): d is Diagram => !isDictionary(d) && d.type === sourceType && (d.folderId ?? null) === folder) : [];
+  const fromId = from === undefined ? (sources[0]?.id ?? null) : from && sources.some((d) => d.id === from) ? from : null;
   return (
-    <Modal title="Nuevo diagrama" onCancel={onCancel} onSubmit={() => onCreate(type, notation, name.trim() || def.label, folder)}>
+    <Modal title="Nuevo diagrama" onCancel={onCancel} onSubmit={() => onCreate(type, notation, name.trim() || def.label, folder, fromId)}>
       <div className="type-grid">
         {DIAGRAM_TYPES.map((t) => (
           <button
@@ -889,6 +907,23 @@ function NewDiagramDialog({
         <input autoFocus value={name} placeholder={def.label} onChange={(e) => setName(e.target.value)} />
       </label>
       <FolderSelect folders={folders} value={folder} onChange={setFolder} />
+      {sources.length > 0 && (
+        <label className="field">
+          <span>{type === 'context' ? 'Armarlo a partir del DFD (es su nivel 0)' : 'Traer las entidades externas del diagrama de contexto'}</span>
+          <select value={fromId ?? ''} onChange={(e) => setFrom(e.target.value || null)}>
+            {sources.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+            <option value="">No, empezar vacío</option>
+          </select>
+        </label>
+      )}
+      {fromId && type === 'context' && (
+        <p className="muted small">Se arma con el sistema (proceso 0), las mismas entidades externas y los flujos que el DFD tiene con ellas.</p>
+      )}
+      {fromId && type === 'dfd' && <p className="muted small">El DFD empieza con las mismas entidades externas (con sus letras) del diagrama de contexto.</p>}
     </Modal>
   );
 }

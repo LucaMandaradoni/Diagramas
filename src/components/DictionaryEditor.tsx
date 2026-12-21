@@ -73,6 +73,16 @@ function entryLines(e: DictEntry): string[] {
 }
 
 const SEPARATOR = '______________________';
+
+/** Datos obligatorios que le faltan a una entrada (las descripciones son opcionales). */
+function missingFields(e: DictEntry): string[] {
+  const m: string[] = [];
+  if (!e.name.trim()) m.push('nombre');
+  if (e.type === 'almacen' && !e.code?.trim()) m.push('código');
+  if (!e.composition.trim())
+    m.push({ flujo: 'estructura de datos o atributos', almacen: 'estructuras de datos', estructura: 'contenido', elemento: 'tipo de dato y valores' }[e.type]);
+  return m;
+}
 const alphabetical = (list: DictEntry[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -199,6 +209,7 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
   };
 
   const exportCsv = () => {
+    warnPending();
     const head = ['Nombre', 'Componente', 'Origen - destino / Código', 'Contenido', 'Descripción'];
     const lines = [
       head,
@@ -213,7 +224,12 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
     download('\ufeff' + lines.map((l) => l.map(csvCell).join(';')).join('\n'), 'text/csv;charset=utf-8', `${safeFile(dict.name, 'diccionario')}.csv`);
   };
 
+  const warnPending = () => {
+    if (pending.length) say(`Ojo: se exportó con ${pending.length} entrada(s) sin completar (marcadas en rojo).`);
+  };
+
   const exportTxt = () => {
+    warnPending();
     const text = alphabetical(dict.entries)
       .map((e) => entryLines(e).join('\n'))
       .join(`\n${SEPARATOR}\n`);
@@ -221,7 +237,8 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
   };
 
   const missing = dict.entries.filter((e) => (e.type === 'flujo' || e.type === 'almacen') && e.fromDiagrams && e.where.length === 0).length;
-  const incomplete = dict.entries.filter((e) => !e.composition.trim()).length;
+  const pending = alphabetical(dict.entries).filter((e) => missingFields(e).length);
+  const incomplete = pending.length;
 
   return (
     <div className="editor dict">
@@ -269,6 +286,19 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
       <div className="workspace">
         <div className="dict-main">
           {msg && <div className="dict-msg">{msg}</div>}
+          {dict.entries.length > 0 &&
+            (pending.length ? (
+              <div className="dict-msg warn pending">
+                <b>Faltan datos en {pending.length} entrada(s):</b>{' '}
+                {pending.map((e) => (
+                  <button key={e.id} className="link" onClick={() => goTo(e)} title={`Falta: ${missingFields(e).join(', ')}`}>
+                    {e.name || '(sin nombre)'} ({dictType(e.type).short})
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="dict-msg ok">✓ Está todo completo: el diccionario está listo para exportar y entregar.</div>
+            ))}
           {missing > 0 && (
             <div className="dict-msg warn">{missing} flujo(s) o demora(s) ya no aparecen en ningún diagrama de la carpeta (marcados en gris). Revisalos o borralos.</div>
           )}
@@ -282,8 +312,9 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
                 const refs = usedBy.get(normName(e.name)) ?? [];
                 const comps = e.type === 'elemento' ? [] : parseComposition(e.composition);
                 const orphan = (e.type === 'estructura' || e.type === 'elemento') && refs.length === 0;
+                const lacks = missingFields(e);
                 return (
-                  <article key={e.id} id={`dd-${e.id}`} className={`dd-card ${stale ? 'stale' : ''} ${flash === e.id ? 'flash' : ''}`}>
+                  <article key={e.id} id={`dd-${e.id}`} className={`dd-card ${stale ? 'stale' : ''} ${lacks.length ? 'incomplete' : ''} ${flash === e.id ? 'flash' : ''}`}>
                     <header className="dd-head">
                       <input
                         className="dd-name"
@@ -294,6 +325,7 @@ export default function DictionaryEditor({ dict, folders, onChange, onRefresh }:
                         onBlur={() => renameRefs(e)}
                       />
                       <span className="dd-suffix">({dictType(e.type).short})</span>
+                      {lacks.length > 0 && <span className="dd-badge missing">falta: {lacks.join(', ')}</span>}
                       {orphan && <span className="dd-badge">sin uso</span>}
                       {stale && <span className="dd-badge">ya no aparece en los DFD</span>}
                       <span className="spacer" />

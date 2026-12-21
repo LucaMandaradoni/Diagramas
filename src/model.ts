@@ -1047,3 +1047,96 @@ export function singleValueToElement(entries: DictEntry[], id: string): { entrie
     return { entries, converted: false };
   return { entries: entries.map((x) => (x.id === id ? { ...x, type: 'elemento' as const, composition: line } : x)), converted: true };
 }
+
+/* ------------------------------------------------------------------ */
+/* Diagrama de contexto ↔ DFD                                          */
+/* ------------------------------------------------------------------ */
+
+const isTerminator = (k: NodeKind) => k === 'external' || k === 'unknown';
+const termKey = (n: DNode) => (n.data.kind === 'unknown' ? '?' : normName(n.data.label));
+
+export type ContextFlow = { edgeId?: string; entity: string; entityLabel: string; dir: 'in' | 'out'; label: string };
+
+/** Flujos entre una entidad externa (o «?») y el sistema, con su sentido visto desde el sistema. */
+export function terminatorFlows(nodes: DNode[], edges: DEdge[]): ContextFlow[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out: ContextFlow[] = [];
+  for (const e of edges) {
+    if (!e.data || !['dataFlow', 'stimulusFlow', 'biFlow'].includes(e.data.kind)) continue;
+    const s = byId.get(e.source);
+    const t = byId.get(e.target);
+    if (!s || !t) continue;
+    const label = e.data.label?.trim() ?? '';
+    const push = (term: DNode, dir: 'in' | 'out') => out.push({ edgeId: e.id, entity: termKey(term), entityLabel: term.data.kind === 'unknown' ? '?' : term.data.label, dir, label });
+    if (isTerminator(s.data.kind) && !isTerminator(t.data.kind)) {
+      push(s, 'in');
+      if (e.data.kind === 'biFlow') push(s, 'out');
+    } else if (isTerminator(t.data.kind) && !isTerminator(s.data.kind)) {
+      push(t, 'out');
+      if (e.data.kind === 'biFlow') push(t, 'in');
+    }
+  }
+  return out;
+}
+
+const flowKey = (f: ContextFlow) => `${f.dir}|${f.entity}|${normName(f.label)}`;
+
+/** Flujos del diagrama de contexto que no aparecen en ninguno de los DFD dados. */
+export function contextFlowsMissing(context: { nodes: DNode[]; edges: DEdge[] }, dfds: { nodes: DNode[]; edges: DEdge[] }[]): ContextFlow[] {
+  const have = new Set(dfds.flatMap((d) => terminatorFlows(d.nodes, d.edges).map(flowKey)));
+  return terminatorFlows(context.nodes, context.edges).filter((f) => f.label && !have.has(flowKey(f)));
+}
+
+/** Ubica nodos alrededor de un centro, en elipse. */
+function ring(count: number, i: number, cx: number, cy: number, rx: number, ry: number) {
+  const a = -Math.PI / 2 + (i / Math.max(1, count)) * Math.PI * 2;
+  return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+}
+
+/** Arma un diagrama de contexto (nivel 0) a partir de un DFD: el sistema, sus entidades externas y los flujos con ellas. */
+export function contextFromDfd(dfd: Diagram, systemName: string): { nodes: DNode[]; edges: DEdge[] } {
+  const terms = dfd.nodes.filter((n) => isTerminator(n.data.kind));
+  const cx = 420;
+  const cy = 300;
+  const sys = makeNode('process', { x: cx - 85, y: cy - 85 }, { label: systemName || 'Sistema', number: '0' });
+  sys.width = 170;
+  sys.height = 170;
+  const idMap = new Map<string, string>();
+  const nodes: DNode[] = [sys];
+  terms.forEach((t, i) => {
+    const size = NODE_KINDS[t.data.kind].size!;
+    const p = ring(terms.length, i, cx, cy, 400, 260);
+    const n = makeNode(t.data.kind, { x: Math.round(p.x - size.width / 2), y: Math.round(p.y - size.height / 2) }, { label: t.data.label, number: t.data.number });
+    idMap.set(t.id, n.id);
+    nodes.push(n);
+  });
+  const seen = new Set<string>();
+  const edges: DEdge[] = [];
+  const byId = new Map(dfd.nodes.map((n) => [n.id, n]));
+  for (const e of dfd.edges) {
+    if (!e.data || !['dataFlow', 'stimulusFlow', 'biFlow'].includes(e.data.kind)) continue;
+    const s = byId.get(e.source);
+    const t = byId.get(e.target);
+    if (!s || !t) continue;
+    let src: string | null = null;
+    let tgt: string | null = null;
+    if (isTerminator(s.data.kind) && !isTerminator(t.data.kind)) [src, tgt] = [idMap.get(s.id)!, sys.id];
+    else if (isTerminator(t.data.kind) && !isTerminator(s.data.kind)) [src, tgt] = [sys.id, idMap.get(t.id)!];
+    if (!src || !tgt) continue;
+    const key = `${src}|${tgt}|${e.data.kind}|${normName(e.data.label ?? '')}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    edges.push(makeEdge('context', e.data.kind, src, tgt, { label: e.data.label ?? '' }));
+  }
+  return { nodes, edges };
+}
+
+/** Las entidades externas (y «?») de un diagrama de contexto, para empezar un DFD. */
+export function externalsFromContext(ctx: Diagram): DNode[] {
+  const terms = ctx.nodes.filter((n) => isTerminator(n.data.kind));
+  return terms.map((t, i) => {
+    const size = NODE_KINDS[t.data.kind].size!;
+    const p = ring(terms.length, i, 420, 300, 420, 280);
+    return makeNode(t.data.kind, { x: Math.round(p.x - size.width / 2), y: Math.round(p.y - size.height / 2) }, { label: t.data.label, number: t.data.number });
+  });
+}
